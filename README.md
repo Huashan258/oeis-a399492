@@ -39,6 +39,48 @@ $$
 
 **Consequence on paper.** If $A/n^{3/2}$ tends to infinity along a subsequence with $P=o(A)$, the earlier quadratic bound gives $L=o(A)$. For every fixed $h,b$ on this same subsequence, $\liminf C_{h,b}/A\ge1/c_h$. Thus arbitrarily long alternating patterns would need to carry positive fractions of the mass, with constants depending on their length. The other case, where $P/A$ stays large, is open too.
 
+## Lag-two variation and growing chains
+
+[Variation.lean](Variation.lean) also uses the time order within each row. With the same dummy predecessor, put $V=\sum(g_{i+1}-g_{i-1})^2$. The following bounds are unconditional.
+
+$$
+V\le 6(n+1)L+12n(n+1)+1,
+$$
+
+$$
+V^2\le 2883(n+1)^2(A+n+1)\big[4P+125(n+1)S\big].
+$$
+
+**Proof idea.** Immediately before position $i$, let $t_p$ count past inputs equal to $p$. Let $d_p$ be twice the sum of their predecessors plus one per predecessor inside the sum, minus $t_p^2$. Equivalently $d_p=2\sum_{j<i,\ g_j=p}(g_{j-1}+1)-t_p^2$. Distinctness makes each $d_p$ nonnegative. Summing over rows and using the energy identity gives $d_p\le 2L_i+5i+2$, where $L_i=\sum_{j<i}w_j$.
+
+Use the potential $F_i=\sum_p t_p d_p + g_{i-1}^2+g_i^2$. At the current row $p=g_i$, put $t=t_p$, $r=g_{i-1}$ and $q=g_{i+1}=t+2+w_i$. Only this row changes, with $d'_p=d_p+2r+1-2t$. Expanding yields
+
+$$
+(q-r)^2+F_{i+1}\le F_i+d_p+3(t+1)+4q(w_i+1).
+$$
+
+Sum and use $F_0=1$, $q\le n+1$ and $t\le i$. The second inequality uses the earlier quadratic bound on $L$. Furthermore $Z_1^2\le nV$ and
+
+$$
+A\le C_{h,b}+h(Z_1+1)+2hb\big[n(1+S)+2L+2h(n+2h)\big].
+$$
+
+**Paper consequence with additional hypotheses.** Suppose $P=O(n^{3/2})$ and $A\ge c n^2$ for some $c>0$ along a subsequence. Then $L=O(n^{7/4})$, $V=O(n^{11/4})$, and $Z_1=O(n^{15/8})$, using $A=O(n^2)$ from the elementary gap bound. Hence $C_{h,b}/A\to1$ for positive integers $h=o(n^{1/8})$, $hb=o(n^{1/4})$ along that subsequence. For instance both parameters can equal $\lfloor n^{1/10}\rfloor$. This describes a necessary property in a hypothetical quadratic regime. Neither the existence nor the impossibility of that regime is proved here.
+
+### A longer run with few distinct low gaps (paper argument)
+
+Keep the preceding hypotheses $A\ge c n^2$ and $P=O(n^{3/2})$. Then for each sufficiently large such $n$, there is an alternating run with $\Omega(n^{1/4})$ high gaps (the implicit constant may also depend on the overflow bound). The high gaps are $\Omega_c(n)$ and the intervening low gaps use only $O_c(1)$ distinct values, each $O_c(\sqrt n)$. For each low value separately its successive responses within the run increase by exactly one.
+
+Here are the details, independent of any assumption about record spacing.
+
+1. Fix $0<\delta<c/4$. Since $g_j\le n$ for $j<n$, at least $(c-2\delta)n$ gaps exceed $2\delta n$. Work with centers $1\le j<n$. Put $R=\{p:f_n(p)\ge\delta n/2\}$, where $f_n$ counts occurrences in the first $n$ gaps. Then $|R|\le2/\delta$. By weighted_frequency in [Moment.lean](Moment.lean), $\sum_p p f_n(p)^2=O(n^{5/2})$, so every member of $R$ is $O_\delta(\sqrt n)$.
+2. Choose a fixed $0<\eta<\delta^2/100$. Discard centers with $w_{j-1}>\eta n$ or $|g_j-g_{j-2}|>\eta n$, using the dummy gap for $j=1$. There are $O(n^{3/4})$ discarded centers by the bounds on $L$ and $V$ above.
+3. Partition the centers into consecutive blocks of length $\lfloor\eta n\rfloor$ and a possible shorter last block. Within a block, for each $p\in R$, the possible values of $g_j/n$ at retained centers with predecessor $p$ lie in an interval of length at most $2\eta$. Indeed the inclusive rank varies by at most the block length, and the response is rank plus $1+w_{j-1}$. Every retained center with $g_j\ge\delta n$ has its predecessor in $R$ for large $n$. Enlarge each interval by $\eta$ at both ends. The total length is at most $8\eta/\delta<\delta$. Choose a threshold in $[\delta,2\delta]$ outside the enlarged intervals, separately in each block.
+4. Two consecutive retained centers of one parity in the same block, at distance two, cannot straddle that threshold. The larger value would be within $\eta$ of it after normalization, and belongs to one of the original intervals. Cutting each parity at block boundaries and discarded centers leaves $O(n^{3/4})$ pieces. They contain $\Omega(n)$ retained gaps above their respective thresholds. Some piece therefore has $\Omega(n^{1/4})$ such gaps, and all its gaps are high.
+5. Each intervening low gap is the predecessor of a high gap, hence in $R$. Between two consecutive occurrences of a low value $p$ in this run, every newly completed block of length at least two contains a high gap greater than $p$. The only new representation of $p$ is the later singleton. This proves the asserted unit increase.
+
+This last argument concerns a conditional quadratic regime, and does not exclude the runs it predicts. The finite inequalities it uses were checked in Lean. The block selection argument itself is not formalized.
+
 ## Reproduce the checks
 
 Use Lean 4.33.1 with [formal-conjectures at 9097e2f](https://github.com/google-deepmind/formal-conjectures/tree/9097e2f90e66d2f6244209cb1c07f7120d17ec53) and its pinned [Mathlib](https://github.com/leanprover-community/mathlib4/tree/0df444a360eaa60ab8c11dca51a86af692955474). From a prepared checkout of that project run the following with the absolute path to this repository.
@@ -47,7 +89,7 @@ Use Lean 4.33.1 with [formal-conjectures at 9097e2f](https://github.com/google-d
 lake env lean /path/to/oeis-a399492/Chains.lean
 ~~~
 
-To check all eight files from PowerShell in this repository, run
+To check all nine files from PowerShell in this repository, run
 
 ~~~powershell
 ./verify.ps1 -FormalConjectures /path/to/formal-conjectures
