@@ -70,7 +70,7 @@ The sequence definition follows @gblacher2. Earlier adjacent counting is due to 
 
 ## 5. A finite set of return lengths forced by equality (paper)
 
-In the same hypothetical equality case, pass to a further subsequence. There must be **one fixed integer $4\le l\le13$** for which at least $(25/6760-o(1))k$ starts satisfy
+In the same hypothetical equality case, pass to a further subsequence. There must be **one fixed integer $4\le l\le7$** for which at least $(5/512-o(1))k$ starts satisfy
 $$
 a(i+l)-a(i)=p,\qquad g_{i+l}=g_i .
 $$
@@ -81,13 +81,15 @@ $(3n/8)(2\sqrt{2W(n,D)}+o(\sqrt n))$. Hence $p\le(2\sqrt2+o(1))\sqrt k$.
 
 List the $r=(3/4+o(1))k$ width-$p$ matches through vertex $k$ in source order. Targets are in increasing order too. Among successive matches at most $k+1-r$ pairs skip a source index and at most that many skip a target index. Consequently at least $3r-2k-3$ pairs advance both indices by one. Writing the first match as $(i,i+l)$ gives the displayed return relation. Lengths one and two account for $o(k)$ terms by pay_short. Length three costs $o(k)$ by thin_runs, since the next match also has length three.
 
-For any fixed $L\ge2$, let $M$ count all width-$p$ matches of length at least $L$ through $k$. In each such match use the first $L-1$ two-gap spans $u_j=g_j+g_{j+1}$. Their sum is at most $2p$, and each index is used at most $L-1$ times. For every integer $h>0$,
-$$
-M((L-1)h-2p)
-\le (L-1)\sum_{j<k}(h-u_j)_+
-\le (L-1)\sum_{s=1}^h(s-1)(h-s)
-=(L-1)(h^3-h)/6.
-$$
-The second inequality uses adjacent uniqueness. Taking $h=\lceil3p/(L-1)\rceil$ gives $M\le 9p^2/(2(L-1)^2)+O_L(p+1)$. For $L=14$ this is at most $(36/169+o(1))k$. Subtraction leaves at least $(1/4-36/169-o(1))k$ aligned returns over ten lengths. Pigeonholing and passing to a subsequence proves the claim.
+There is additional spacing. After an alignment $(i,j),(i+1,j+1)$, row gives $g_{i+1}<g_{j+1}$ since $g_i=g_j$ and $i<j$. Thus $a(i+2)+p$ lies strictly between $a(j+1)$ and $a(j+2)$. The index $i+2$ cannot be a source. In particular aligned starts are at least three indices apart.
 
-To exclude equality it would therefore suffice to prove a uniform $o(p^2)$ estimate for the displayed returns at each of those ten lengths. The three-gap corner proof uses a third label determined by the first two and $p$, which is precisely the step that fails at length four.
+Let $M$ count aligned starts of length at least eight. For each one use the first eight two-gap spans $u_j=g_j+g_{j+1}$ starting there. Their sum is at most $2p$: indeed all $l$ such spans together sum to exactly $2p$ because $g_{i+l}=g_i$. Each span index is used at most three times by the spacing just proved. For every integer $h>0$,
+$$
+M(8h-2p)
+\le 3\sum_{j<k}(h-u_j)_+
+\le 3\sum_{s=1}^h(s-1)(h-s)
+=(h^3-h)/2.
+$$
+The second inequality uses adjacent uniqueness. Taking $h=\lceil3p/8\rceil$ gives $M\le 27p^2/1024+O(p+1)\le(27/128+o(1))k$. Subtraction leaves at least $(1/4-27/128-o(1))k$ aligned returns over four lengths. Pigeonholing and passing to a subsequence proves the claim.
+
+To exclude equality it would therefore suffice to prove a uniform $o(p^2)$ estimate for the displayed returns at each of those four lengths. The three-gap corner proof uses a third label determined by the first two and $p$, which is precisely the step that fails at length four.
