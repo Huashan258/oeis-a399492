@@ -24,6 +24,12 @@ For each source index $i$, take two successful shifts $d,e\in[0,n]$. Record the 
 $$g_i=a(y)-a(y-b),\qquad g_{i+1}=a(z+c)-a(z).$$
 This recovers $i$ by adjacent uniqueness and then both shifts. The two middle vertices are at distance at most $n$ from one another. By countBound from [Moment.lean](Moment.lean) there are at most $2(2n+1+8nS)+n+1$ ordered pairs of such vertices, including the diagonal. This bounds the sum of squares of the numbers of shifts per source. Cauchy-Schwarz gives the claim.
 
+**A stronger form.** The proof only uses a translated left edge for the first shift and a translated right edge for the second. Let $A_i$ count shifts $0\le d\le n$ translating the pair at $i,i+1$ into the prefix with target index jump less than $k$. The Lean theorem neighboring_pairs proves
+$$
+\sum_{i<n} A_i A_{i+1}\le \big(2(2n+1+8nS)+n+1\big) k^2.
+$$
+No common shift is required. For example, take $k=\lceil n^{1/12}\rceil$. The positions with $A_i\ge n^{5/12}$ have only $O(n^{5/6})$ adjacent pairs. After removing that many positions the remaining edges have disjoint interiors and share no vertices. This sparsity conclusion is a paper deduction.
+
 ## 2. A bound for many high inputs
 
 Call gaps at most $D$ low. Among transitions $g_i\to g_{i+1}$ for $0\le i<n$, write $W,U,V$ for the counts low-to-low, low-to-high and high-to-high, respectively. Then $W+2U+V=n+O(1)$. Use positive integers $b,k,D$ and write $s_d$ for the number of matches of difference $d$ using fewer than $b$ gaps. The theorem high_cost gives for $d\le n$

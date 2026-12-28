@@ -890,25 +890,32 @@ def code (z : Σ _i : ℕ, Edge) :=
   ((pos (i+1) d, pos (i+1) e),
     (pos (i+1) d - pos i d, pos (i+2) e - pos (i+1) e))
 
-lemma decode (n k i d e : ℕ) (hd : triple n k i d) (he : triple n k i e) :
+-- The two shifts need only match their respective halves of the source triple.
+def pairAt (n k i d : ℕ) : Prop :=
+  live n i d ∧ live n (i+1) d ∧ pos (i+1) d - pos i d < k
+
+def pairShifts (n k i : ℕ) := (range (n+1)).filter fun d => pairAt n k i d
+
+lemma half_decode (n k i d e : ℕ) (hd : pairAt n k i d) (he : pairAt n k (i+1) e) :
     let z := code ⟨i,d,e⟩
     a z.1.1 - a (z.1.1-z.2.1) = gap i ∧
     a (z.1.2+z.2.2) - a z.1.2 = gap (i+1) := by
   have hl := pos_lt hd.1 hd.2.1 (by omega)
-  have hr := pos_lt he.2.1 he.2.2.1 (by omega)
+  have hr := pos_lt he.1 he.2.1 (by omega)
+  rw [show i+1+1=i+2 by omega] at hr
   dsimp only [code]
   rw [show pos (i+1) d - (pos (i+1) d-pos i d) = pos i d by omega,
     show pos (i+1) e + (pos (i+2) e-pos (i+1) e) = pos (i+2) e by omega,
-    hd.2.1.2,hd.1.2,he.2.2.1.2,he.2.1.2]
+    hd.2.1.2,hd.1.2,he.2.1.2,he.1.2]
   unfold gap
   rw [show i+1+1=i+2 by omega]
   constructor <;> omega
 
-theorem triple_energy (n k S : ℕ) (hs : 0 < S) (hn : n ≤ S^2) :
-    (∑ d ∈ range (n+1), copies n k d)^2 ≤
-      n*((2*(n+1+n+8*n*S)+(n+1))*k^2) := by
-  let T := (range n).sigma fun i => shifts n k i ×ˢ shifts n k i
-  have data : ∀ z ∈ T, triple n k z.1 z.2.1 ∧ triple n k z.1 z.2.2 ∧
+theorem neighboring_pairs (n k S : ℕ) (hs : 0 < S) (hn : n ≤ S^2) :
+    (∑ i ∈ range n, (pairShifts n k i).card * (pairShifts n k (i+1)).card) ≤
+      (2*(n+1+n+8*n*S)+(n+1))*k^2 := by
+  let T := (range n).sigma fun i => pairShifts n k i ×ˢ pairShifts n k (i+1)
+  have data : ∀ z ∈ T, pairAt n k z.1 z.2.1 ∧ pairAt n k (z.1+1) z.2.2 ∧
       z.2.1 ≤ n ∧ z.2.2 ≤ n := by
     intro z hz
     obtain ⟨h1,h2⟩ := mem_product.mp (mem_sigma.mp hz).2
@@ -920,38 +927,60 @@ theorem triple_energy (n k S : ℕ) (hs : 0 < S) (hn : n ≤ S^2) :
     · intro z hz
       obtain ⟨hd,he,hu,hv⟩ := data z hz
       have hm := hd.2.1
-      have ht := he.2.1
+      have ht := he.1
       unfold live at hm ht
-      have := hd.2.2.2.1
-      have := he.2.2.2.2
+      have := hd.2.2
+      have last := he.2.2
+      rw [show z.1+1+1=z.1+2 by omega] at last
       simp only [SetLike.mem_coe,code,mem_product,mem_range,near,mem_filter]
       omega
     · rintro ⟨i,d,e⟩ hz ⟨j,r,s⟩ hw eq
       obtain ⟨hd,he,_⟩ := data _ hz
       obtain ⟨hr,hs',_⟩ := data _ hw
-      have ha := decode n k i d e hd he
-      have hb := decode n k j r s hr hs'
+      have ha := half_decode n k i d e hd he
+      have hb := half_decode n k j r s hr hs'
       dsimp only at ha hb
       rw [eq] at ha
       have hij : i = j := adjacent_unique (Prod.ext (ha.1.symm.trans hb.1) (ha.2.symm.trans hb.2))
       subst j
       have h1 := hd.2.1.2
-      have h2 := he.2.1.2
+      have h2 := he.1.2
       have h3 := hr.2.1.2
-      have h4 := hs'.2.1.2
+      have h4 := hs'.1.2
       simp only [code,Prod.mk.injEq] at eq
       dsimp only at h1 h2 h3 h4
       rw [eq.1.1] at h1
       rw [eq.1.2] at h2
       rw [show d = r by omega,show e = s by omega]
   simp only [T,card_sigma,card_product,card_range,← sq] at hc
+  exact hc.trans (Nat.mul_le_mul_right _ (near_card n S hs hn))
+
+
+theorem triple_energy (n k S : ℕ) (hs : 0 < S) (hn : n ≤ S^2) :
+    (∑ d ∈ range (n+1), copies n k d)^2 ≤
+      n*((2*(n+1+n+8*n*S)+(n+1))*k^2) := by
+  have hc : (∑ i ∈ range n, (shifts n k i).card^2) ≤
+      (2*(n+1+n+8*n*S)+(n+1))*k^2 := by
+    apply le_trans _ (neighboring_pairs n k S hs hn)
+    apply sum_le_sum
+    intro i _
+    rw [sq]
+    apply Nat.mul_le_mul
+    · apply card_le_card
+      intro d hd
+      obtain ⟨h,ha,hb,_,hx,_⟩ := mem_filter.mp hd
+      exact mem_filter.mpr ⟨h,ha,hb,hx⟩
+    · apply card_le_card
+      intro d hd
+      obtain ⟨h,_,ha,hb,_,hx⟩ := mem_filter.mp hd
+      exact mem_filter.mpr ⟨h,ha,hb,hx⟩
   have ht : (∑ d ∈ range (n+1), copies n k d) = ∑ i ∈ range n, (shifts n k i).card := by
     simp only [copies,shifts,card_filter]
     rw [sum_comm]
   rw [ht]
   have hq := sum_mul_sq_le_sq_mul_sq (range n) (fun _ => (1:ℕ)) (fun i => (shifts n k i).card)
   simp only [one_mul,one_pow,sum_const,smul_eq_mul,mul_one,card_range] at hq
-  exact hq.trans (Nat.mul_le_mul_left n (hc.trans (Nat.mul_le_mul_right _ (near_card n S hs hn))))
+  exact hq.trans (Nat.mul_le_mul_left n hc)
 
 
 def leap (n k d : ℕ) := (range n).filter fun i =>
@@ -1557,6 +1586,8 @@ theorem optimize (w u v : ℝ) (hw : 0 ≤ w) (hu : 0 ≤ u) (hv : 0 ≤ v)
   nlinarith only [mul_le_mul_of_nonneg_left h0 hv,
     mul_le_mul_of_nonneg_left h2 hu,mul_nonneg (mul_nonneg hu hv) hp.le]
 
+
+#print axioms neighboring_pairs
 #print axioms triple_energy
 #print axioms source_cover
 #print axioms high_cost
