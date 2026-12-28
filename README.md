@@ -6,7 +6,7 @@ Write $g_i=a(i+1)-a(i)$ with $a(0)=0$ and $g_0=1$. The next gap is one plus the 
 
 ## Small gaps in finite time
 
-[Strips.lean](Strips.lean) proves a translated difference bound and localized two-step estimates. The [paper deductions](Strips.md) give a gap of order at most $O(\sqrt{n\log n})$ in each interval of fixed positive relative length, and $\Omega(n/\log^2 n)$ occurrences at or below this scale in the prefix. The logarithmic deductions remain to be formalized. The upper bound on the sum of all gaps remains open.
+[Strips.lean](Strips.lean) proves a translated difference bound and localized two-step estimates. The [paper deductions](Strips.md) give a gap of order at most $O(\sqrt{n\log n})$ in each interval of fixed positive relative length, and $\Omega(n/\log^2 n)$ occurrences at or below this scale in the prefix. The walk inequalities are in [Walk.lean](Walk.lean). The final summation over scales remains to be formalized. The upper bound on the sum of all gaps remains open.
 
 ## Alternating chains
 
@@ -93,7 +93,7 @@ Use Lean 4.33.1 with [formal-conjectures at 9097e2f](https://github.com/google-d
 lake env lean /path/to/oeis-a399492/Chains.lean
 ~~~
 
-To check all ten files from PowerShell in this repository, run
+To check all eleven files from PowerShell in this repository, run
 
 ~~~powershell
 ./verify.ps1 -FormalConjectures /path/to/formal-conjectures

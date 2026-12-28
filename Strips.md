@@ -109,3 +109,7 @@ $$
 Choose $D=\lceil C S\sqrt{\log(2n)}\rceil$ for a sufficiently large absolute constant $C$. The terms independent of $b$ are bounded by $o(n)+O(n/C^2)$ and can be absorbed. Since $D\ge S$, we get $n\ll b\log(2n)+S\sqrt b\log(2n)$, proving $b\gg n/\log^2(2n)$.
 
 These results give returns to small gaps. They do not bound the total mass of the other gaps, which is needed for the conjecture.
+
+## Addition · walk inequalities
+
+[Walk.lean](Walk.lean) checks the telescoping step separately. The theorem walk bounds the interval length using the sum of r/p on positions with p at most four times q. The theorem capped_walk charges each low start at most 1+log(n+1) instead. In these finite versions the sums include the last two positions, and the walk may choose the next or second next position directly. The reciprocal aggregation and asymptotic deductions still require a paper argument.
