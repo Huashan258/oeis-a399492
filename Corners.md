@@ -67,3 +67,27 @@ Take $m=\lceil n^{5/12}\rceil$ and $D=mS$. The large-input sum is $o(n^2)$ by he
 Assume the paper equality scenario of [Packing.md, section 5](Packing.md#5-what-equality-would-require). Use its cutoff $D$ and prefix $k$, with $W(k,D)\sim n/4$ and $U(k,D)=o(n)$. Its dominant input $p=\Theta(\sqrt n)$ has $3n/16+o(n)$ matches by vertex $k$. At most $U(k,D)+2(D+1)=o(n)$ have length one or two by pay_short. By thin_runs and long_plus_three the number of length-three matches is therefore at most $n/16+o(n)$. At least $n/8-o(n)$ matches have length four or greater. They are available for $3n/8-o(n)$ later queries of $p$. Thus length at least four must contribute at least $(3/64-o(1))n^2$ in this scenario. No contradiction has been obtained.
 
 The sequence definition follows @gblacher2. Earlier adjacent counting is due to @Mikurox (Left to Solve #3237079 and #3240401). See [Shift.md](Shift.md) for alchemist2014's related shift estimates and [Packing.md](Packing.md) for the previous partial bound. No experiment is used as a proof.
+
+## 5. A finite set of return lengths forced by equality (paper)
+
+In the same hypothetical equality case, pass to a further subsequence. There must be **one fixed integer $4\le l\le13$** for which at least $(25/6760-o(1))k$ starts satisfy
+$$
+a(i+l)-a(i)=p,\qquad g_{i+l}=g_i .
+$$
+Here $p$ may vary with the prefix. This is a necessary condition for the extremal scenario, not a disproof of that scenario.
+
+First, balance gives $k\sim n/4$ since $W(k,D)\sim n/4$, $U(k,D)=o(n)$ and $V(n,D)=o(n)$. By the response estimate at the end of [Packing.md](Packing.md), all but $o(n)$ labels in $[3n/16,9n/16]$ have final response $p+o(\sqrt n)$ uniformly. The **unrestricted** bin estimate of its section 2, before division by three, bounds the total response there by
+$(3n/8)(2\sqrt{2W(n,D)}+o(\sqrt n))$. Hence $p\le(2\sqrt2+o(1))\sqrt k$.
+
+List the $r=(3/4+o(1))k$ width-$p$ matches through vertex $k$ in source order. Targets are in increasing order too. Among successive matches at most $k+1-r$ pairs skip a source index and at most that many skip a target index. Consequently at least $3r-2k-3$ pairs advance both indices by one. Writing the first match as $(i,i+l)$ gives the displayed return relation. Lengths one and two account for $o(k)$ terms by pay_short. Length three costs $o(k)$ by thin_runs, since the next match also has length three.
+
+For any fixed $L\ge2$, let $M$ count all width-$p$ matches of length at least $L$ through $k$. In each such match use the first $L-1$ two-gap spans $u_j=g_j+g_{j+1}$. Their sum is at most $2p$, and each index is used at most $L-1$ times. For every integer $h>0$,
+$$
+M((L-1)h-2p)
+\le (L-1)\sum_{j<k}(h-u_j)_+
+\le (L-1)\sum_{s=1}^h(s-1)(h-s)
+=(L-1)(h^3-h)/6.
+$$
+The second inequality uses adjacent uniqueness. Taking $h=\lceil3p/(L-1)\rceil$ gives $M\le 9p^2/(2(L-1)^2)+O_L(p+1)$. For $L=14$ this is at most $(36/169+o(1))k$. Subtraction leaves at least $(1/4-36/169-o(1))k$ aligned returns over ten lengths. Pigeonholing and passing to a subsequence proves the claim.
+
+To exclude equality it would therefore suffice to prove a uniform $o(p^2)$ estimate for the displayed returns at each of those ten lengths. The three-gap corner proof uses a third label determined by the first two and $p$, which is precisely the step that fails at length four.
