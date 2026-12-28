@@ -4,6 +4,14 @@
 
 Write $g_i=a(i+1)-a(i)$ with $a(0)=0$ and $g_0=1$. The next gap is one plus the number of nonempty contiguous blocks of $g_0,\ldots,g_i$ whose sum is $g_i$. Let $w_i$ count just those blocks of length at least two. All unqualified position sums use $0\le i<n$. Set $A=a(n)$, $L=\sum w_i$, $P=\sum(10w_i-9g_i)_+$ and $S=\lfloor\sqrt n\rfloor+1$.
 
+## Unconditional upper bound
+
+[Shift.lean](Shift.lean) proves $a(n)\le (3/16)n^2+13664256n^{15/8}$ for all $n$ and a shift multiplicity bound of $3N/4$ among $N$ vertices. The [proof guide](Shift.md) explains the role of long matches and gives sharper finite parameters. This reduces the leading coefficient compared with the [earlier quadratic estimate by alchemist2014](https://github.com/alchemist2014/left-to-solve-research/blob/main/number/A399492.md). The exponent is still two.
+
+## Frequency bounds with competing labels
+
+[Crowd.lean](Crowd.lean) removes the single dominant label assumption from the fixed-label obstruction when $L=o(n^2)$. It gives an explicit finite inequality for **every** label with no restriction on the other frequencies. In particular, if $P=O(n^{3/2})$, each fixed label occurs $O_p(n^{1-\epsilon_p})$ times for an explicit positive $\epsilon_p$. This does not control labels growing with $n$ uniformly. See the [proof and precise hypotheses](Crowd.md).
+
 ## Exceptional arrivals and alternating peaks
 
 [Sparse.lean](Sparse.lean) bounds the multi-step contribution using weighted exceptional arrivals. It also bounds downward changes on a parity by charging each input label at most once, and proves a divisibility obstruction for runs of the form $p,t,p,t+1,p,\ldots$. The [proof guide](Sparse.md) gives a paper deduction ruling out a single asymptotically dominant row when the multi-step contribution is small relative to the square of the maximum frequency. The main conjecture remains open.
@@ -101,7 +109,7 @@ Use Lean 4.33.1 with [formal-conjectures at 9097e2f](https://github.com/google-d
 lake env lean /path/to/oeis-a399492/Chains.lean
 ~~~
 
-To check all thirteen files from PowerShell in this repository, run
+To check all fifteen files from PowerShell in this repository, run
 
 ~~~powershell
 ./verify.ps1 -FormalConjectures /path/to/formal-conjectures
