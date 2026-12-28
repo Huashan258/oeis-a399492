@@ -4,6 +4,10 @@
 
 Write $g_i=a(i+1)-a(i)$ with $a(0)=0$ and $g_0=1$. The next gap is one plus the number of nonempty contiguous blocks of $g_0,\ldots,g_i$ whose sum is $g_i$. Let $w_i$ count just those blocks of length at least two. All unqualified position sums use $0\le i<n$. Set $A=a(n)$, $L=\sum w_i$, $P=\sum(10w_i-9g_i)_+$ and $S=\lfloor\sqrt n\rfloor+1$.
 
+## Bounded response increments
+
+[Window.md](Window.md) gives a paper bound $\limsup a(n)/n^2\le2/15$. [Window.lean](Window.lean) checks the response increment, exceptional alignment inequality, area and final scalar optimization. The asymptotic assembly remains on paper. [Links.lean](Links.lean) and [Links.md](Links.md) give independent estimates for aligned returns of lengths four and five and for lengths at least seven under a spacing condition.
+
 ## Three-gap representations
 
 [Corners.lean](Corners.lean) applies the Ajtai–Szemerédi corners theorem to consecutive three-gap sums. Theorem sixteenth bounds the actual length-three contribution $T_3$ by $(1/16+o(1))n^2$. The [proof guide](Corners.md) gives a joint paper bound for $a(n+1)+T_3(n)$ with coefficient $1/6$ and explains the remaining role of longer matches.
@@ -121,7 +125,7 @@ Use Lean 4.33.1 with [formal-conjectures at 9097e2f](https://github.com/google-d
 lake env lean /path/to/oeis-a399492/Chains.lean
 ~~~
 
-To check all eighteen files from PowerShell in this repository, run
+To check all twenty files from PowerShell in this repository, run
 
 ~~~powershell
 ./verify.ps1 -FormalConjectures /path/to/formal-conjectures
