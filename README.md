@@ -4,7 +4,11 @@
 
 Write $g_i=a(i+1)-a(i)$ with $a(0)=0$ and $g_0=1$. The next gap is one plus the number of nonempty contiguous blocks of $g_0,\ldots,g_i$ whose sum is $g_i$. Let $w_i$ count just those blocks of length at least two. All unqualified position sums use $0\le i<n$. Set $A=a(n)$, $L=\sum w_i$, $P=\sum(10w_i-9g_i)_+$ and $S=\lfloor\sqrt n\rfloor+1$.
 
-## New result · alternating chains
+## Small gaps in finite time
+
+[Strips.lean](Strips.lean) proves a translated difference bound and localized two-step estimates. The [paper deductions](Strips.md) give a gap of order at most $O(\sqrt{n\log n})$ in each interval of fixed positive relative length, and $\Omega(n/\log^2 n)$ occurrences at or below this scale in the prefix. The logarithmic deductions remain to be formalized. The upper bound on the sum of all gaps remains open.
+
+## Alternating chains
 
 [Chains.lean](Chains.lean) checks the estimates below. The initial predecessor is 0. For integers $k\ge0$ put $Z_k=\sum(g_{i+1}-k g_{i-1})_+$. The transport estimate is
 
@@ -89,7 +93,7 @@ Use Lean 4.33.1 with [formal-conjectures at 9097e2f](https://github.com/google-d
 lake env lean /path/to/oeis-a399492/Chains.lean
 ~~~
 
-To check all nine files from PowerShell in this repository, run
+To check all ten files from PowerShell in this repository, run
 
 ~~~powershell
 ./verify.ps1 -FormalConjectures /path/to/formal-conjectures
