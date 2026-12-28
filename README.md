@@ -4,7 +4,11 @@
 
 Write $g_i=a(i+1)-a(i)$ with $a(0)=0$ and $g_0=1$. The next gap is one plus the number of nonempty contiguous blocks of $g_0,\ldots,g_i$ whose sum is $g_i$. Let $w_i$ count just those blocks of length at least two. All unqualified position sums use $0\le i<n$. Set $A=a(n)$, $L=\sum w_i$, $P=\sum(10w_i-9g_i)_+$ and $S=\lfloor\sqrt n\rfloor+1$.
 
-## Unconditional upper bound
+## Translated triples
+
+[Triple.lean](Triple.lean) proves $a(n)\le n^2/6+2977955840n^{23/12}$ for all $n$. The proof counts translations of three consecutive vertices and separates low-to-high and high-to-high transitions. The [proof guide](Triple.md) includes a separate paper argument for $\limsup a(n)/n^2\le363/2312$. The quadratic exponent remains above the conjectured $3/2$.
+
+## Earlier unconditional upper bound
 
 [Shift.lean](Shift.lean) proves $a(n)\le (3/16)n^2+13664256n^{15/8}$ for all $n$ and a shift multiplicity bound of $3N/4$ among $N$ vertices. The [proof guide](Shift.md) explains the role of long matches and gives sharper finite parameters. This reduces the leading coefficient compared with the [earlier quadratic estimate by alchemist2014](https://github.com/alchemist2014/left-to-solve-research/blob/main/number/A399492.md). The exponent is still two.
 
@@ -109,7 +113,7 @@ Use Lean 4.33.1 with [formal-conjectures at 9097e2f](https://github.com/google-d
 lake env lean /path/to/oeis-a399492/Chains.lean
 ~~~
 
-To check all fifteen files from PowerShell in this repository, run
+To check all sixteen files from PowerShell in this repository, run
 
 ~~~powershell
 ./verify.ps1 -FormalConjectures /path/to/formal-conjectures
