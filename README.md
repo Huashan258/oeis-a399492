@@ -4,6 +4,10 @@
 
 Write $g_i=a(i+1)-a(i)$ with $a(0)=0$ and $g_0=1$. The next gap is one plus the number of nonempty contiguous blocks of $g_0,\ldots,g_i$ whose sum is $g_i$. Let $w_i$ count just those blocks of length at least two. All unqualified position sums use $0\le i<n$. Set $A=a(n)$, $L=\sum w_i$, $P=\sum(10w_i-9g_i)_+$ and $S=\lfloor\sqrt n\rfloor+1$.
 
+## Exact periods near linear-sized peaks
+
+[Stream.lean](Stream.lean) proves that when the source and destination sets of the relevant heights coincide with one fixed set, distinct low labels stay distinct after a shift. This forces periodic stretches with heights increasing by one per period. The [paper consequence](Stream.md) shows that if $L=o(n^2)$ then, for fixed $\alpha,\epsilon>0$, all but $\epsilon n$ starts at height at least $\alpha n$ have such a stretch of length $\Omega_{\alpha,\epsilon}(n^2/(L+n))$. The statement allows few or no such high starts.
+
 ## Changes across a large gap
 
 [ReturnBand.lean](ReturnBand.lean) and its [proof guide](ReturnBand.md) bound the total middle-gap weight where the two neighboring labels differ by at least a given threshold. In particular, if $A/n^{3/2}\to\infty$ and $P=o(A)$ along a subsequence, changes of size at least $\epsilon\sqrt n$ carry $o(A)$ weight for every fixed $\epsilon>0$. The Lean theorem unconditional_reduction narrows the alternating-chain test to chains with neighboring low labels close on this scale. The remaining estimates on $P$ and the retained chain contribution are open.
@@ -153,7 +157,7 @@ Use Lean 4.33.1 with [formal-conjectures at 9097e2f](https://github.com/google-d
 lake env lean /path/to/oeis-a399492/Chains.lean
 ~~~
 
-To check all twenty-nine files from PowerShell in this repository, run
+To check all thirty files from PowerShell in this repository, run
 
 ~~~powershell
 ./verify.ps1 -FormalConjectures /path/to/formal-conjectures
