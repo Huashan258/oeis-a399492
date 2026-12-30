@@ -52,3 +52,23 @@ $$
 Indeed, the outgoing mass from above $p$ plus the mass rising from $p$ fits into the incoming mass above $p$, apart from drops or end effects counted by $F$. Map $j$ to $j+2$ for this comparison. The incoming and outgoing totals above $p$ differ by at most $L$ (label_cut). Add at most $F$ for drops from $p$ itself.
 
 If $B_{>2}$ counts backward pairs with $i-j>2$ in the whole prefix by weight, then $F\le B_{>2}+L+2(n+2)$ by order_test and the unmatched outgoing budget. Hence under the preceding growth and $M$ hypotheses, if $B_{>2}=o(A)$, every row with $f_n(p)^2\gg A$ has all but $o(A)$ of its outgoing weight in $p,x,p,x+1$ patterns. Here $L=o(A)$ follows from prefix_cut, and the outgoing weight of such a row is at least $f_n(p)(f_n(p)+1)/2$. The error is per row and cannot simply be summed over growing numbers of rows. Neither the long-delay hypothesis nor the required bound on $M$ has been established.
+
+## A test using the difference counts at a single time
+
+Write $r_m(d)$ for the number of pairs of vertices with difference $d$ through vertex $m$, inclusive. Fix $g_i=p$, $g_{i+1}=x>p$ and $0\le h<p$. Theorem flat_iff gives the equivalence
+$$
+(g_i,\ldots,g_{i+2h+2})=(p,x,p,x+1,p,\ldots,p,x+h,p)
+\quad\Longleftrightarrow\quad
+r_{i+1}(x+t)+2=p\quad(0\le t\le h).
+$$
+For $h=0$ the word is just $p,x,p$. All the counts on the right are taken **before** the first high gap $x$ is appended. This tests a whole run without generating its later gaps.
+
+Indeed, appending $x$ adds exactly its singleton at width $x$. The response is $2+r_{i+1}(x)$. If it is $p$, the next gap is $x+1$ by skip_step. Appending $x,p$ changes no count at widths $x+1,\ldots,x+h$, since singletons are too small and the final two gaps at either endpoint sum to $x+p$. Induct starting two places later. At $h=p$ the doubletons begin to matter.
+
+For a fixed $p$ consider starts $i<n$ with $i+2h<n$, $g_i=p$, $x=g_{i+1}>p$. Theorem flat_bound gives
+$$
+\sum_{\text{starts failing the count test}} x\le (h+1)(2F+L).
+$$
+A failure either breaks the first return to $p$, covered by nonloop, or gives a failure of length parameter $h-1$ two places later with larger weight $x+1$. The latter shift is injective. This estimate needs no sum over candidate widths.
+
+For example, on a hypothetical subsequence with $A\gg n^2$, $M=O(n^{3/2})$ and $B_{>2}=o(A)$, a most frequent row has $f_n(p)\gg n$ by the energy identity. Its label tends to infinity by [Crowd](Crowd.md), and $p=O(\sqrt n)$ by the adjacent minimum bound in [Chains](Chains.lean) since at least half its distinct outputs are at least $f_n(p)/2$. Thus for some $h\to\infty$ with $h<p$ and $(h+1)(2F+L)=o(n^2)$, all but $o(n)$ visits in this row pass the test. Indeed at most $p$ outputs are too small and at most $2h$ starts too late. Any linear number of other failures would have quadratic weight by distinctness. This conditional paper deduction leaves open how to exclude so many constant intervals of the difference counts.

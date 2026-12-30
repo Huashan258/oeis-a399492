@@ -969,6 +969,157 @@ theorem nonloop (n p : ℕ) :
   intro i _
   split_ifs <;> omega
 
+lemma add_high (i d : ℕ) (h : d < gap i + gap (i+1)) (lo : gap (i+1) ≤ d) :
+    hits (i+2) d = if gap (i+1) = d then insert (i+1,i+2) (hits (i+1) d)
+                  else hits (i+1) d := by
+  have h1 : a i < a (i+1) := monoA (by omega)
+  have h2 : a (i+1) < a (i+2) := monoA (by omega)
+  have aux : ∀ s, s < i+2 → a (i+2) - a s = d → s = i+1 ∧ gap (i+1) = d := by
+    intro s hs he
+    by_cases e : s = i+1
+    · subst s; exact ⟨rfl,he⟩
+    have := monoA.monotone (show s ≤ i by omega)
+    unfold gap at h
+    simp only [Nat.add_assoc, Nat.reduceAdd] at h
+    omega
+  split <;> apply Finset.ext <;> rintro ⟨s,t⟩ <;>
+    simp only [hits, mem_filter, mem_product, mem_range, mem_insert, Prod.mk.injEq]
+  · rename_i he
+    constructor
+    · rintro ⟨⟨hs,ht⟩,hlt,hd⟩
+      by_cases e : t = i+2
+      · subst t; exact Or.inl ⟨(aux s hlt hd).1,rfl⟩
+      omega
+    · rintro (⟨rfl,rfl⟩ | h')
+      · exact ⟨⟨by omega,by omega⟩,by omega,he⟩
+      omega
+  · rename_i he
+    constructor
+    · rintro ⟨⟨hs,ht⟩,hlt,hd⟩
+      by_cases e : t = i+2
+      · subst t; exact False.elim (he (aux s hlt hd).2)
+      omega
+    omega
+
+theorem high_query (i : ℕ) : gap (i+2) = 2 + (hits (i+1) (gap (i+1))).card := by
+  have hp : 0 < gap i := Nat.sub_pos_of_lt (monoA (Nat.lt_succ_self i))
+  have hn : (i+1,i+2) ∉ hits (i+1) (gap (i+1)) := by
+    intro h
+    have hh := (hinfo h).2.1
+    simp at hh
+  rw [gap_rec (i+2), prior, add_high i _ (by omega) le_rfl, if_pos rfl,
+    card_insert_of_notMem hn]
+  omega
+
+def stripe (i p x h : ℕ) :=
+  ∀ t ≤ h, gap (i+2*t) = p ∧ gap (i+2*t+1) = x+t ∧ gap (i+2*t+2) = p
+
+def flat (i p x h : ℕ) :=
+  ∀ t ≤ h, 2 + (hits (i+1) (x+t)).card = p
+
+theorem flat_iff (i p x h : ℕ) (hp : gap i = p) (hx : gap (i+1) = x)
+    (hl : p < x) (hh : h < p) : stripe i p x h ↔ flat i p x h := by
+  induction h generalizing i x with
+  | zero =>
+    simp [stripe,flat,hp,hx,high_query i]
+  | succ h ih =>
+    have base : gap (i+2) = 2 + (hits (i+1) x).card := by rw [high_query i,hx]
+    by_cases e : gap (i+2) = p
+    · have hs : gap (i+3) = x+1 := by rw [skip_step i (hp.trans e.symm),hx]
+      have same : ∀ t ≤ h, hits (i+3) (x+1+t) = hits (i+1) (x+1+t) := by
+        intro t ht
+        have e' : gap (i+1+1) = p := e
+        rw [add_high (i+1) _ (by omega) (by omega), if_neg (by omega),
+          add_high i _ (by omega) (by omega), if_neg (by omega)]
+      have rec' := ih (i+2) (x+1) e hs (by omega) (by omega)
+      have move : ∀ t, i+2+2*t = i+2*(t+1) := by intro t; omega
+      have add : ∀ t, x+1+t = x+(t+1) := by intro t; omega
+      constructor
+      · intro run t ht
+        cases t with
+        | zero => simpa using base.symm.trans e
+        | succ r =>
+          have r' : stripe (i+2) p (x+1) h := by
+            intro t ht
+            rw [move,add]
+            exact run (t+1) (by omega)
+          rw [← add, ← same r (by omega)]
+          exact rec'.mp r' r (by omega)
+      · intro old
+        have f : flat (i+2) p (x+1) h := by
+          intro t ht
+          change 2 + (hits (i+3) (x+1+t)).card = p
+          rw [same t ht,add]
+          exact old (t+1) (by omega)
+        intro t ht
+        cases t with
+        | zero => exact ⟨hp,hx,e⟩
+        | succ r =>
+          rw [← move,← add]
+          exact rec'.mpr f r (by omega)
+    · constructor
+      · intro run; exact False.elim (e (run 0 (by omega)).2.2)
+      · intro old; exact False.elim (e (base.trans (old 0 (by omega))))
+
+open Classical in
+noncomputable def failures (n p h : ℕ) :=
+  (range n).filter fun i => i+2*h < n ∧ gap i = p ∧ p < outLabel i ∧
+    ¬ flat i p (outLabel i) h
+
+theorem flat_bound (n p h : ℕ) (hp : h < p) :
+    (∑ i ∈ failures n p h, outLabel i) ≤ (h+1)*(2*down n + cut n) := by
+  classical
+  induction h with
+  | zero =>
+    rw [zero_add,one_mul]
+    apply le_trans _ (nonloop n p)
+    apply sum_le_sum_of_subset
+    intro i hi
+    obtain ⟨hr,_,he,hl,hf⟩ := mem_filter.mp hi
+    refine mem_filter.mpr ⟨hr,he,fun e => hf ?_⟩
+    apply (flat_iff i p (outLabel i) 0 he rfl hl hp).mp
+    intro t ht
+    have : t = 0 := by omega
+    subst t
+    exact ⟨he,rfl,e.trans he⟩
+  | succ h ih =>
+    let J := failures n p (h+1)
+    let K := J.filter fun i => gap (i+2) = gap i
+    have sub : K.image (fun i => i+2) ⊆ failures n p h := by
+      intro j hj
+      obtain ⟨i,hi,rfl⟩ := mem_image.mp hj
+      obtain ⟨hi,e⟩ := mem_filter.mp hi
+      obtain ⟨_,hn,he,hl,hf⟩ := mem_filter.mp hi
+      have hs : outLabel (i+2) = outLabel i + 1 := skip_step i e.symm
+      have he' := e.trans he
+      refine mem_filter.mpr ⟨mem_range.mpr (by omega),by omega,he',by omega,fun f => hf ?_⟩
+      have run := (flat_iff (i+2) p (outLabel (i+2)) h he' rfl (by omega) (by omega)).mpr f
+      apply (flat_iff i p (outLabel i) (h+1) he rfl hl hp).mp
+      intro t ht
+      cases t with
+      | zero => exact ⟨he,rfl,he'⟩
+      | succ t =>
+        rw [show i+2*(t+1) = i+2+2*t by omega,
+          show outLabel i+(t+1) = outLabel (i+2)+t by omega]
+        exact run t (by omega)
+    have le : (∑ i ∈ K, outLabel i) ≤ ∑ i ∈ failures n p h, outLabel i := by
+      apply le_trans _ (sum_le_sum_of_subset sub (f := outLabel))
+      rw [sum_image (by intro i _ j _ e; exact Nat.add_right_cancel e)]
+      apply sum_le_sum
+      intro i hi
+      exact Nat.le_of_lt (row i (i+2) (by omega) (mem_filter.mp hi).2.symm)
+    have restLe : (∑ i ∈ J.filter (fun i => ¬ gap (i+2) = gap i), outLabel i) ≤
+        2*down n + cut n := by
+      apply le_trans _ (nonloop n p)
+      apply sum_le_sum_of_subset
+      intro i hi
+      obtain ⟨hi,hne⟩ := mem_filter.mp hi
+      obtain ⟨hr,_,he,_⟩ := mem_filter.mp hi
+      exact mem_filter.mpr ⟨hr,he,hne⟩
+    rw [Nat.succ_mul]
+    exact (sum_filter_add_sum_filter_not J (fun i => gap (i+2) = gap i) outLabel).symm.le.trans
+      (Nat.add_le_add (le.trans (ih (by omega))) restLe)
+
 #print axioms skip_step
 #print axioms shift_weight
 #print axioms peak_rest
@@ -978,4 +1129,6 @@ theorem nonloop (n p : ℕ) :
 #print axioms oriented
 #print axioms order_test
 #print axioms nonloop
+#print axioms flat_iff
+#print axioms flat_bound
 end OMA.S_oeis_a399492
