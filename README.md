@@ -4,6 +4,10 @@
 
 Write $g_i=a(i+1)-a(i)$ with $a(0)=0$ and $g_0=1$. The next gap is one plus the number of nonempty contiguous blocks of $g_0,\ldots,g_i$ whose sum is $g_i$. Let $w_i$ count just those blocks of length at least two. All unqualified position sums use $0\le i<n$. Set $A=a(n)$, $L=\sum w_i$, $P=\sum(10w_i-9g_i)_+$ and $S=\lfloor\sqrt n\rfloor+1$.
 
+## Order of reciprocal transitions
+
+[Immediate.lean](Immediate.lean) bounds the weight of distinct incoming labels in a time window by backward reciprocal mass and error terms. The [proof guide](Immediate.md) also separates delays longer than two from the forced four-gap pattern.
+
 ## Reciprocal transitions in short windows
 
 [Cut.lean](Cut.lean) bounds the weight of unmatched transitions at any cut and inside arbitrary partitions. The [proof guide](Cut.md) derives a lag estimate and a conditional concentration of reciprocal pairs in sublinear windows, extending @Mikurox #3332451 and #3333100.
@@ -133,7 +137,7 @@ Use Lean 4.33.1 with [formal-conjectures at 9097e2f](https://github.com/google-d
 lake env lean /path/to/oeis-a399492/Chains.lean
 ~~~
 
-To check all twenty-two files from PowerShell in this repository, run
+To check all twenty-three files from PowerShell in this repository, run
 
 ~~~powershell
 ./verify.ps1 -FormalConjectures /path/to/formal-conjectures
