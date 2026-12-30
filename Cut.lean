@@ -1,0 +1,665 @@
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.Asymptotics.Defs
+import Mathlib.Data.Nat.Sqrt
+import Mathlib.Tactic.Positivity
+
+/-
+Localization of reciprocal transitions for OEIS A399492. Partial results.
+The sequence definition below is from lefttosolve2/open-math-agents,
+statements/oeis-a399492.lean (credit @gblacher2).
+Builds on @Mikurox, Left to Solve #3332451 and #3333100, and prior adjacent counting.
+Left to Solve notes #3237079 and #3240401.
+The starting point in Shift.lean refines alchemist2014, number/A399492.md,
+https://github.com/alchemist2014/left-to-solve-research .
+Author account: Huashan258. Developed with Codex.
+-/
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Data.Finset.Max
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Finset.Prod
+import Mathlib.Data.Finset.Card
+import Mathlib.Data.Finset.Range
+import Mathlib.Tactic.Linarith
+
+/-!
+# OEIS A399492: growth of the step-echo sequence
+
+Source: https://oeis.org/A399492
+Credit: @gblacher2
+-/
+
+
+
+
+namespace OMA.S_oeis_a399492
+
+/-- The terms from index zero through the given index, inclusive. -/
+def termsThrough : ℕ → Array ℕ
+  | 0 => #[0]
+  | 1 => #[0, 1]
+  | n + 2 =>
+      let previous := termsThrough (n + 1)
+      let last := previous[n + 1]!
+      let gap := last - previous[n]!
+      let indices := Finset.range (n + 2)
+      let pairs := (indices ×ˢ indices).filter fun (i, j) =>
+        i < j ∧ previous[j]! - previous[i]! = gap
+      previous.push (last + 1 + pairs.card)
+
+def a (n : ℕ) : ℕ := (termsThrough n)[n]!
+
+
+open Finset
+
+def gap (i : ℕ) := a (i+1) - a i
+def hits (n d : ℕ) := ((range (n+1)) ×ˢ (range (n+1))).filter
+  fun z : ℕ × ℕ => z.1 < z.2 ∧ a z.2 - a z.1 = d
+
+lemma sizeT (n : ℕ) : (termsThrough n).size = n+1 := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    cases n with
+    | zero => rfl
+    | succ n => rw [termsThrough, Array.size_push, ih]
+
+lemma prefixT (n i : ℕ) (hi : i ≤ n) : (termsThrough n)[i]! = a i := by
+  induction n with
+  | zero => have : i = 0 := by omega
+            subst i; rfl
+  | succ n ih =>
+    by_cases he : i = n+1
+    · subst i; rfl
+    have h : i < (termsThrough n).size := by rw [sizeT]; omega
+    rw [← ih (by omega)]
+    cases n with
+    | zero => have : i = 0 := by omega
+              subst i; rfl
+    | succ n =>
+      rw [termsThrough, getElem!_pos _ _ (by rw [Array.size_push]; omega),
+          Array.getElem_push_lt h, getElem!_pos (termsThrough (n+1)) i h]
+
+
+lemma atEnd (xs : Array ℕ) (x j : ℕ) (hj : xs.size = j) :
+    (xs.push x)[j]! = x := by
+  subst j
+  rw [getElem!_pos _ _ (by simp), Array.getElem_push_eq]
+
+lemma step (n : ℕ) : a (n+2) = a (n+1) + 1 + (hits (n+1) (gap n)).card := by
+  rw [a]
+  rw [termsThrough, atEnd _ _ _ (sizeT (n+1))]
+  simp only [prefixT (n+1) (n+1) (le_refl _), prefixT (n+1) n (by omega)]
+  unfold hits gap
+  congr 2
+  apply filter_congr
+  intro z hz
+  simp only [mem_product, mem_range] at hz
+  rw [prefixT _ z.2 (by omega), prefixT _ z.1 (by omega)]
+
+lemma row (i j : ℕ) (lt : i < j) (eq : gap i = gap j) :
+    gap (i+1) < gap (j+1) := by
+  have sub : hits (i+1) (gap i) ⊂ hits (j+1) (gap j) := by
+    rw [eq]
+    constructor
+    · intro z hz
+      simp only [hits, mem_filter, mem_product, mem_range] at *
+      exact ⟨⟨by omega, by omega⟩, hz.2⟩
+    · intro h
+      have h1 : (j,j+1) ∈ hits (j+1) (gap j) := by exact mem_filter.mpr ⟨mem_product.mpr ⟨mem_range.mpr (by omega), mem_range.mpr (by omega)⟩, Nat.lt_succ_self _, rfl⟩
+      have h2 := h h1
+      simp only [hits, mem_filter, mem_product, mem_range] at h2
+      omega
+  have hc := card_lt_card sub
+  unfold gap at *
+  rw [step i, step j]
+  unfold gap
+  omega
+
+
+lemma adjacent_unique : Function.Injective (fun i => (gap i, gap (i+1))) := by
+  intro i j he
+  have e : gap i = gap j := congrArg Prod.fst he
+  have e' : gap (i+1) = gap (j+1) := congrArg Prod.snd he
+  rcases lt_trichotomy i j with h|h|h
+  · exact absurd e' (row i j h e).ne
+  · exact h
+  · exact absurd e'.symm (row j i h e.symm).ne
+
+lemma monoA : StrictMono a := by
+  apply strictMono_nat_of_lt_succ
+  intro n
+  cases n with
+  | zero => exact Nat.zero_lt_one
+  | succ n => rw [step]; omega
+
+lemma boundByHits (n : ℕ) :
+    a (n+1) ≤ n+1 + ∑ i ∈ range n, (hits (n+1) (gap i)).card := by
+  induction n with
+  | zero => rw [sum_range_zero]; exact Nat.le_refl 1
+  | succ n ih =>
+    have aux : (∑ i ∈ range n, (hits (n+1) (gap i)).card) ≤
+               ∑ i ∈ range n, (hits (n+1+1) (gap i)).card := by
+      refine sum_le_sum ?_
+      intro i _
+      apply card_le_card
+      intro z hz
+      simp only [hits, mem_filter, mem_product, mem_range] at *
+      exact ⟨⟨by omega, by omega⟩, hz.2⟩
+    have last : (hits (n+1) (gap n)).card ≤ (hits (n+1+1) (gap n)).card := by
+      apply card_le_card
+      intro z hz
+      simp only [hits, mem_filter, mem_product, mem_range] at *
+      exact ⟨⟨by omega, by omega⟩, hz.2⟩
+    rw [step n, sum_range_succ]
+    omega
+
+
+/-- If r sent p-r and p, the two-step representation of p is already
+present by the time that arrival at p needs its next response. -/
+lemma forcedHit (i j t r p : ℕ) (hr : gap i = r) (hr' : gap j = r)
+    (hs : gap (i+1) = p-r) (hp : gap (j+1) = p) (hj : j+1 ≤ t) :
+    i < j ∧ (i,i+2) ∈ hits (t+1) p := by
+  have h1 : a i < a (i+1) := monoA (Nat.lt_succ_self i)
+  have h2 : a (i+1) < a (i+1+1) := monoA (Nat.lt_succ_self (i+1))
+  have pa : 0 < r := by rw [← hr]; unfold gap; omega
+  have pb : 0 < p-r := by rw [← hs]; unfold gap; omega
+  have hij : i < j := by
+    rcases lt_trichotomy i j with h|h|h
+    · exact h
+    · subst j; omega
+    · have := row j i h (hr'.trans hr.symm)
+      omega
+  refine ⟨hij, mem_filter.mpr ⟨mem_product.mpr ⟨mem_range.mpr (by omega),
+    mem_range.mpr (by omega)⟩, by omega, ?_⟩⟩
+  change a (i+1+1) - a i = p
+  unfold gap at hr hs
+  omega
+
+
+def freq (n d : ℕ) := ((range n).filter fun i => gap i = d).card
+
+lemma regroup (n : ℕ) (F : ℕ → ℕ) :
+    (∑ i ∈ range n, F (gap i)) =
+      ∑ d ∈ (range n).image gap, freq n d * F d := by
+  have hm : ∀ i ∈ range n, gap i ∈ (range n).image gap :=
+    fun i hi => mem_image_of_mem gap hi
+  rw [← sum_fiberwise_of_maps_to hm (fun i => F (gap i))]
+  refine sum_congr rfl ?_
+  intro d _
+  calc
+    _ = ∑ _i ∈ (range n).filter (fun i => gap i = d), F d := by
+      apply sum_congr rfl
+      intro i hi
+      rw [(mem_filter.mp hi).2]
+    _ = _ := by simp [freq]
+
+lemma counted (n : ℕ) : a (n+1) ≤ n+1 +
+    ∑ d ∈ (range n).image gap, freq n d * (hits (n+1) d).card := by
+  simpa only [regroup n (fun d => (hits (n+1) d).card)] using boundByHits n
+
+lemma singleHits (n d : ℕ) : freq n d ≤ (hits n d).card := by
+  unfold freq
+  apply card_le_card_of_injOn (fun i => (i,i+1))
+  · intro i hi
+    obtain ⟨hl,he⟩ := mem_filter.mp hi
+    have hi2 := mem_range.mp hl
+    change (i,i+1) ∈ hits n d
+    exact mem_filter.mpr ⟨mem_product.mpr ⟨mem_range.mpr (by omega),
+      mem_range.mpr (by omega)⟩, Nat.lt_succ_self _, he⟩
+  · intro i _ j _ he
+    exact congrArg Prod.fst he
+
+
+lemma square_card (s : Finset ℕ) (hp : ∀ x ∈ s, 0 < x) :
+    s.card ^ 2 ≤ 2 * ∑ x ∈ s, x := by
+  induction s using Finset.induction_on_max with
+  | empty => simp
+  | insert b s h ih =>
+    have hn : b ∉ s := fun hh => (lt_irrefl b) (h b hh)
+    have hb := hp b (mem_insert_self _ _)
+    have hs : ∀ x ∈ s, 0 < x := fun x hx => hp x (mem_insert_of_mem hx)
+    have hsub : insert 0 s ⊆ range b := by
+      intro x hx
+      rcases mem_insert.mp hx with rfl | hm
+      · exact mem_range.mpr hb
+      · exact mem_range.mpr (h x hm)
+    have hcard := card_le_card hsub
+    have hz : 0 ∉ s := fun hh => (lt_irrefl 0) (hs 0 hh)
+    rw [card_insert_of_notMem hz, card_range] at hcard
+    rw [card_insert_of_notMem hn, sum_insert hn]
+    nlinarith [ih hs]
+
+lemma energy (n : ℕ) :
+    ∑ d ∈ (range n).image gap, (freq n d)^2 ≤ 2 * a (n+1) := by
+  let g := fun i => gap (i+1)
+  have hm : ∀ i ∈ range n, gap i ∈ (range n).image gap :=
+    fun i hi => mem_image_of_mem gap hi
+  have ht : ∑ i ∈ range n, g i ≤ a (n+1) := by
+    have he : ∑ i ∈ range (n+1), gap i = a (n+1) - a 0 :=
+      sum_range_tsub monoA.monotone _
+    rw [sum_range_succ'] at he
+    unfold g
+    omega
+  apply le_trans _ (Nat.mul_le_mul_left 2 ht)
+  rw [← sum_fiberwise_of_maps_to hm g, mul_sum]
+  apply sum_le_sum
+  intro d _
+  let S := (range n).filter (fun i => gap i = d)
+  have hg : Set.InjOn g ↑S := by
+    intro i hi j hj he
+    have h1 := (mem_filter.mp hi).2
+    have h2 := (mem_filter.mp hj).2
+    exact adjacent_unique (Prod.ext (h1.trans h2.symm) he)
+  have hp : ∀ x ∈ S.image g, 0 < x := by
+    intro x hx
+    obtain ⟨i,_,rfl⟩ := mem_image.mp hx
+    exact Nat.sub_pos_of_lt (monoA (Nat.lt_succ_self (i+1)))
+  have he := square_card _ hp
+  rw [card_image_of_injOn hg, sum_image hg] at he
+  exact he
+
+
+/-- At a row cutoff t, K lists single steps and J lists the earlier
+two-step witnesses. The two sets of endpoint pairs are disjoint. -/
+lemma rowCost (t p D : ℕ) (K J : Finset ℕ)
+    (ht : gap t = p) (hD : p + gap (t+1) ≤ D)
+    (hK : ∀ i ∈ K, i ≤ t ∧ gap i = p)
+    (hJ : ∀ i ∈ J, ∃ j, j+1 ≤ t ∧ gap j = gap i ∧
+      gap (i+1) = p-gap i ∧ gap (j+1) = p) :
+    p + 1 + K.card + J.card ≤ D := by
+  let L := fun i : ℕ => (i,i+1)
+  let R := fun i : ℕ => (i,i+2)
+  have hd : Disjoint (K.image L) (J.image R) := by
+    apply disjoint_left.mpr
+    intro z hz hz'
+    obtain ⟨i,_,rfl⟩ := mem_image.mp hz
+    obtain ⟨k,_,he⟩ := mem_image.mp hz'
+    simp only [L,R, Prod.mk.injEq] at he
+    omega
+  have sub : (K.image L) ∪ (J.image R) ⊆ hits (t+1) p := by
+    intro z hz
+    rcases mem_union.mp hz with hx|hx
+    · obtain ⟨i,hi,rfl⟩ := mem_image.mp hx
+      obtain ⟨hit,he⟩ := hK i hi
+      change (i,i+1) ∈ hits (t+1) p
+      exact mem_filter.mpr ⟨mem_product.mpr ⟨mem_range.mpr (by omega),
+        mem_range.mpr (by omega)⟩, Nat.lt_succ_self _, he⟩
+    · obtain ⟨i,hi,rfl⟩ := mem_image.mp hx
+      obtain ⟨j,hj,he,hs,hp⟩ := hJ i hi
+      exact (forcedHit i j t (gap i) p rfl he hs hp hj).2
+  have hc := card_le_card sub
+  have il : Function.Injective L := fun _ _ he => congrArg Prod.fst he
+  have ir : Function.Injective R := fun _ _ he => congrArg Prod.fst he
+  rw [card_union_of_disjoint hd, card_image_of_injective _ il,
+    card_image_of_injective _ ir] at hc
+  have hu : gap (t+1) = 1 + (hits (t+1) p).card := by
+    change a (t+2) - a (t+1) = _
+    rw [step t, ht]
+    omega
+  omega
+
+
+def E (n : ℕ) := ∑ i ∈ range n, freq n (gap i)
+def extra (i : ℕ) := (hits (i+1) (gap i)).card - freq (i+1) (gap i)
+
+lemma E_sq (n : ℕ) : E n = ∑ d ∈ (range n).image gap, (freq n d)^2 := by
+  simpa only [E, sq] using regroup n (freq n)
+
+lemma freqSucc (n d : ℕ) :
+    freq (n+1) d = freq n d + if gap n = d then 1 else 0 := by
+  unfold freq
+  rw [range_add_one, filter_insert]
+  have hn : n ∉ (range n).filter (fun i => gap i = d) :=
+    fun h => (Nat.lt_irrefl n) (mem_range.mp (mem_filter.mp h).1)
+  split <;> simp [hn]
+
+lemma E_succ (n : ℕ) : E (n+1) = E n + 2 * freq n (gap n) + 1 := by
+  have hi : (∑ i ∈ range n, if gap n = gap i then 1 else 0 : ℕ) = freq n (gap n) := by
+    rw [← sum_filter]
+    simp [freq, eq_comm]
+  unfold E
+  rw [sum_range_succ]
+  simp only [freqSucc n, sum_add_distrib, hi, if_true]
+  omega
+
+theorem identity (n : ℕ) : 2 * a (n+1) =
+    2 + 3*n + E n + 2 * ∑ i ∈ range n, extra i := by
+  induction n with
+  | zero => simp [E]; rfl
+  | succ n ih =>
+    rw [step, E_succ, sum_range_succ]
+    have h := singleHits (n+1) (gap n)
+    unfold extra
+    rw [freqSucc n, if_pos rfl] at h ⊢
+    unfold extra at ih
+    omega
+
+
+
+
+def prior : ℕ → ℕ
+  | 0 => 0
+  | i+1 => gap i
+lemma prior_inj (n p : ℕ) :
+    Set.InjOn prior ↑((range n).filter fun i => gap i = p) := by
+  intro i hi j hj he
+  have h : gap i = gap j := (mem_filter.mp hi).2.trans (mem_filter.mp hj).2.symm
+  have pos : ∀ k, 0 < gap k := fun k => Nat.sub_pos_of_lt (monoA (Nat.lt_succ_self k))
+  cases i <;> cases j <;> simp only [prior] at he
+  · rfl
+  · exact absurd he (ne_of_lt (pos _))
+  · exact absurd he (ne_of_gt (pos _))
+  · exact congrArg Nat.succ (adjacent_unique (Prod.ext he h))
+
+
+
+lemma total_gap (n : ℕ) : (∑ i ∈ range n, gap i) = a n := by
+  have h : ∑ i ∈ range n, gap i = a n - a 0 := sum_range_tsub monoA.monotone _
+  simpa only [show a 0 = 0 from rfl, Nat.sub_zero] using h
+
+def mass (S : Finset ℕ) := ∑ x ∈ S, x
+def mismatch (S T : Finset ℕ) := mass (S \ T) + mass (T \ S)
+
+lemma triangular (S : Finset ℕ) : S.card^2 ≤ 2*mass S + S.card := by
+  unfold mass
+  induction S using Finset.induction_on_max with
+  | empty => simp
+  | insert b S h ih =>
+    have hn : b ∉ S := fun hh => (lt_irrefl b) (h b hh)
+    have he : S ⊆ range b := fun i hi => mem_range.mpr (h i hi)
+    have hc := (card_le_card he).trans (card_range b).le
+    rw [card_insert_of_notMem hn,sum_insert hn]
+    nlinarith
+
+lemma row_cut (S T : Finset ℕ) (f u : ℕ) (hs : S.card=f) (ht : T.card=f) :
+    u*mismatch S T + (u^2+u)*f^2 ≤ f^2 + (u^2+u)*(mass S + mass T + f) := by
+  let r := (S \ T).card
+  have h1 : (S ∩ T).card + r = f := by
+    unfold r
+    rw [card_sdiff,inter_comm T S]
+    have := card_le_card (inter_subset_left (s₁:=S) (s₂:=T))
+    omega
+  have h2 : (S ∪ T).card = f+r := by
+    have := card_union_add_card_inter S T
+    omega
+  have h3 : mass (S ∪ T) + mass (S ∩ T) = mass S + mass T :=
+    by unfold mass; exact sum_union_inter
+  have h4 : mismatch S T + 2*mass (S ∩ T) = mass S + mass T := by
+    have a := sum_sdiff (f := fun i : ℕ => i) (show S ∩ T ⊆ S from inter_subset_left)
+    have b := sum_sdiff (f := fun i : ℕ => i) (show T ∩ S ⊆ T from inter_subset_left)
+    have sa : S \ (S ∩ T) = S \ T := by ext; simp
+    have sb : T \ (T ∩ S) = T \ S := by ext; simp
+    rw [sa] at a
+    rw [sb,inter_comm T S] at b
+    unfold mismatch mass
+    omega
+  have hu := triangular (S ∪ T)
+  have hi := triangular (S ∩ T)
+  rw [h2] at hu
+  have h5 : f^2+r^2 ≤ mass S + mass T + f := by
+    rw [← h1] at hu ⊢
+    nlinarith
+  have h6 : mismatch S T + f^2 ≤ mass S + mass T + f + 2*f*r := by
+    rw [← h1]
+    nlinarith
+  have h7 : 2*f*(u*r) ≤ f^2+(u*r)^2 := by
+    rcases le_total f (u*r) with h|h <;> nlinarith
+  nlinarith only [Nat.mul_le_mul_left (u^2) h5, Nat.mul_le_mul_left u h6,h7]
+
+def outLabel (i : ℕ) := gap (i+1)
+def visits (n p : ℕ) := (range n).filter fun i => gap i = p
+def cut (n : ℕ) := ∑ p ∈ (range n).image gap,
+  mismatch ((visits n p).image prior) ((visits n p).image outLabel)
+
+lemma out_inj (n p : ℕ) : Set.InjOn outLabel ↑(visits n p) := by
+  intro i hi j hj e
+  exact adjacent_unique (Prod.ext ((mem_filter.mp hi).2.trans (mem_filter.mp hj).2.symm) e)
+
+lemma side_mass (n : ℕ) (g : ℕ → ℕ) (hg : ∀ p, Set.InjOn g ↑(visits n p)) :
+    (∑ p ∈ (range n).image gap, mass ((visits n p).image g)) = ∑ i ∈ range n, g i := by
+  have hm : ∀ i ∈ range n, gap i ∈ (range n).image gap :=
+    fun i hi => mem_image_of_mem gap hi
+  rw [← sum_fiberwise_of_maps_to hm g]
+  apply sum_congr rfl
+  intro p _
+  exact sum_image (hg p)
+
+theorem prefix_cut (n u : ℕ) :
+    u*cut n ≤ 2*a (n+1) + (u^2+u)*(2+4*n+2*(∑ i ∈ range n, extra i)) := by
+  let A := (range n).image gap
+  have hf : (∑ p ∈ A, freq n p) = n := by simpa [A] using (regroup n (fun _ => 1)).symm
+  have hl : (∑ i ∈ range n, prior i) ≤ a (n+1) := by
+    rw [← total_gap, sum_range_succ]
+    have he : (∑ i ∈ range (n+1), prior i) = ∑ i ∈ range n, gap i := by
+      rw [sum_range_succ']
+      simp [prior]
+    rw [sum_range_succ] at he
+    omega
+  have hr : (∑ i ∈ range n, outLabel i) ≤ a (n+1) := by
+    rw [← total_gap, sum_range_succ']
+    unfold outLabel
+    omega
+  have h := sum_le_sum (s:=A) (fun p _ => row_cut _ _ (freq n p) u
+    (card_image_of_injOn (prior_inj n p)) (card_image_of_injOn (out_inj n p)))
+  simp only [sum_add_distrib,← mul_sum] at h
+  unfold cut visits at *
+  unfold A at *
+  have ep := side_mass n prior (prior_inj n)
+  have eo := side_mass n outLabel (out_inj n)
+  unfold visits at ep eo
+  rw [ep,eo,hf,← E_sq] at h
+  have hi := identity n
+  have he : E n ≤ 2*a (n+1) := by omega
+  have hx : (∑ i ∈ range n, prior i)+(∑ i ∈ range n, outLabel i)+n ≤
+      E n+(2+4*n+2*(∑ i ∈ range n, extra i)) := by omega
+  nlinarith only [h,he,Nat.mul_le_mul_left (u^2+u) hx]
+
+
+lemma erase_bound (S T X Y : Finset ℕ) :
+    mass ((S \ X) \ (T \ Y)) ≤ mass (S \ T) + mass (Y \ X) := by
+  have h : ((S \ X) \ (T \ Y)) ⊆ (S \ T) ∪ (Y \ X) := by
+    intro i hi
+    simp only [mem_sdiff,mem_union] at *
+    tauto
+  unfold mass
+  apply le_trans (sum_le_sum_of_subset (f := fun x => x) h)
+  have hh : mass ((S \ T) ∪ (Y \ X)) + mass ((S \ T) ∩ (Y \ X)) =
+      mass (S \ T) + mass (Y \ X) := by unfold mass; exact sum_union_inter
+  unfold mass at hh
+  omega
+
+lemma image_diff (S T : Finset ℕ) (g : ℕ → ℕ) (ht : T ⊆ S)
+    (hi : Set.InjOn g ↑S) : (S \ T).image g = S.image g \ T.image g := by
+  ext x
+  constructor
+  · intro hx
+    obtain ⟨i,hi',rfl⟩ := mem_image.mp hx
+    obtain ⟨ha,hb⟩ := mem_sdiff.mp hi'
+    refine mem_sdiff.mpr ⟨mem_image_of_mem _ ha,?_⟩
+    intro he
+    obtain ⟨j,hj,e⟩ := mem_image.mp he
+    exact hb ((hi (ht hj) ha e) ▸ hj)
+  · intro hx
+    obtain ⟨ha,hb⟩ := mem_sdiff.mp hx
+    obtain ⟨i,hi',rfl⟩ := mem_image.mp ha
+    exact mem_image.mpr ⟨i,mem_sdiff.mpr ⟨hi',fun h => hb (mem_image_of_mem _ h)⟩,rfl⟩
+
+def loss (J : Finset ℕ) := mismatch (J.image prior) (J.image outLabel)
+def windowLoss (t n : ℕ) := ∑ p ∈ (range n).image gap, loss (visits n p \ visits t p)
+
+theorem window_cut (t n : ℕ) (ht : t ≤ n) : windowLoss t n ≤ cut n + cut t := by
+  have he : cut t = ∑ p ∈ (range n).image gap, loss (visits t p) := by
+    apply sum_subset (image_subset_image (range_mono ht))
+    intro p _ hp
+    have hz : visits t p = ∅ := by
+      apply eq_empty_iff_forall_notMem.mpr
+      intro i hi
+      obtain ⟨ha,hb⟩ := mem_filter.mp hi
+      exact hp (mem_image.mpr ⟨i,ha,hb⟩)
+    simp [hz,mismatch,mass]
+  rw [he]
+  unfold windowLoss cut loss
+  rw [← sum_add_distrib]
+  apply sum_le_sum
+  intro p _
+  have h : visits t p ⊆ visits n p := filter_subset_filter _ (range_mono ht)
+  rw [image_diff _ _ prior h (prior_inj n p),image_diff _ _ outLabel h (out_inj n p)]
+  unfold mismatch
+  have h1 := erase_bound ((visits n p).image prior) ((visits n p).image outLabel)
+    ((visits t p).image prior) ((visits t p).image outLabel)
+  have h2 := erase_bound ((visits n p).image outLabel) ((visits n p).image prior)
+    ((visits t p).image outLabel) ((visits t p).image prior)
+  omega
+
+theorem localize (t n u : ℕ) (ht : t ≤ n) :
+    u*windowLoss t n ≤ 4*a (n+1)+(u^2+u)*(4+8*n+4*(∑ i ∈ range n, extra i)) := by
+  have h := Nat.mul_le_mul_left u (window_cut t n ht)
+  have h1 := prefix_cut t u
+  have h2 := prefix_cut n u
+  have hm := monoA.monotone (Nat.succ_le_succ ht)
+  have he := sum_le_sum_of_subset (f := extra) (range_mono ht)
+  have hi := Nat.mul_le_mul_left (u^2+u) (show 2+4*t+2*(∑ i ∈ range t, extra i) ≤
+      2+4*n+2*(∑ i ∈ range n, extra i) by omega)
+  change a (t+1) ≤ a (n+1) at hm
+  linarith only [h,h1,h2,hm,hi]
+
+
+def shared (J : Finset ℕ) := mass ((J.image prior) ∩ (J.image outLabel))
+def localMass (t n : ℕ) := ∑ p ∈ (range n).image gap, shared (visits n p \ visits t p)
+def incoming (n : ℕ) := ∑ i ∈ range n, prior i
+
+lemma local_account (t n : ℕ) (ht : t ≤ n) :
+    incoming n ≤ incoming t + localMass t n + windowLoss t n := by
+  have h1 : incoming n = incoming t + ∑ i ∈ range n \ range t, prior i := by
+    unfold incoming
+    rw [add_comm,sum_sdiff (range_mono ht)]
+  have hm : ∀ i ∈ range n \ range t, gap i ∈ (range n).image gap :=
+    fun i hi => mem_image_of_mem _ (mem_sdiff.mp hi).1
+  rw [h1,← sum_fiberwise_of_maps_to hm prior,add_assoc]
+  apply Nat.add_le_add_left
+  unfold localMass windowLoss
+  rw [← sum_add_distrib]
+  apply sum_le_sum
+  intro p _
+  let J := visits n p \ visits t p
+  have eq : ((range n \ range t).filter fun i => gap i=p) = J := by
+    ext
+    simp only [J,visits,mem_filter,mem_sdiff]
+    tauto
+  have hi : Set.InjOn prior ↑J :=
+    fun _ ha _ hb e => prior_inj n p (mem_sdiff.mp ha).1 (mem_sdiff.mp hb).1 e
+  rw [eq,← sum_image (f := fun x : ℕ => x) hi]
+  let S := J.image prior
+  let T := J.image outLabel
+  change mass S ≤ mass (S ∩ T) + (mass (S \ T)+mass (T \ S))
+  have a := sum_sdiff (f := fun i : ℕ => i) (show S ∩ T ⊆ S from inter_subset_left)
+  rw [show S \ (S ∩ T) = S \ T by ext; simp] at a
+  unfold mass
+  omega
+
+def cost (n u : ℕ) := 4*a (n+1)+(u^2+u)*(4+8*n+4*(∑ i ∈ range n, extra i))
+
+lemma cost_mono (m n u : ℕ) (h : m ≤ n) : cost m u ≤ cost n u := by
+  unfold cost
+  apply Nat.add_le_add (Nat.mul_le_mul_left _ (monoA.monotone (by omega)))
+  apply Nat.mul_le_mul_left
+  have := sum_le_sum_of_subset (f := extra) (range_mono h)
+  omega
+
+theorem partition_bound (n u k : ℕ) (b : ℕ → ℕ) (hb : Monotone b)
+    (hz : b 0 = 0) (hend : b k = n) :
+    u*incoming n ≤ u*(∑ i ∈ range k, localMass (b i) (b (i+1))) + k*cost n u := by
+  have acc : ∀ j ≤ k, u*incoming (b j) ≤
+      u*(∑ i ∈ range j, localMass (b i) (b (i+1))) + j*cost n u := by
+    intro j hj
+    induction j with
+    | zero => simp [hz,incoming]
+    | succ j ih =>
+      have h := ih (by omega)
+      have ha := hb (Nat.le_succ j)
+      have he : b (j+1) ≤ n := hend ▸ hb hj
+      have hh := Nat.mul_le_mul_left u (local_account _ _ ha)
+      have hl := (localize _ _ u ha).trans (cost_mono _ _ _ he)
+      rw [sum_range_succ,Nat.succ_mul]
+      linarith only [h,hh,hl]
+  simpa only [hend] using acc k le_rfl
+
+def src (n d : ℕ) := (hits n d).image Prod.fst
+def dst (n d : ℕ) := (hits n d).image Prod.snd
+
+abbrev Edge := ℕ × ℕ
+lemma hinfo {n d : ℕ} {z : Edge} (h : z ∈ hits n d) :
+    z.1 < z.2 ∧ z.2 ≤ n ∧ a z.2 = a z.1 + d := by
+  obtain ⟨hm,hl,he⟩ := mem_filter.mp h
+  have := mem_range.mp (mem_product.mp hm).2
+  have := monoA hl
+  omega
+
+lemma source_inj (n d : ℕ) : Set.InjOn (Prod.fst : Edge → ℕ) ↑(hits n d) := by
+  intro z hz w hw h
+  have ht := (hinfo hz).2.2
+  have hu := (hinfo hw).2.2
+  exact Prod.ext h (monoA.injective (by rw [ht,hu,h]))
+
+lemma target_inj (n d : ℕ) : Set.InjOn (Prod.snd : Edge → ℕ) ↑(hits n d) := by
+  intro z hz w hw h
+  have ht := (hinfo hz).2.2
+  have hu := (hinfo hw).2.2
+  rw [h] at ht
+  exact Prod.ext (monoA.injective (by omega)) h
+
+lemma gap_rec (n : ℕ) : gap n = 1 + (hits n (prior n)).card := by
+  cases n with
+  | zero => simp [hits,prior,show gap 0 = 1 from rfl]
+  | succ i =>
+    unfold gap
+    rw [step,prior]
+    unfold gap
+    omega
+
+lemma gap_size (n : ℕ) : gap n ≤ n+1 := by
+  rw [gap_rec]
+  have hh : (hits n (prior n)).card ≤ n := by
+    conv_rhs => rw [← card_range n]
+    apply card_le_card_of_injOn Prod.fst _ (source_inj n (prior n))
+    intro z hz
+    obtain ⟨hl,hu,_⟩ := hinfo hz
+    exact mem_range.mpr (by omega)
+  omega
+
+lemma end_cost (n : ℕ) : a (n+1) ≤ incoming n + 2*n+1 := by
+  have he : (∑ i ∈ range (n+1), prior i) = a n := by
+    rw [← total_gap, sum_range_succ']
+    simp [prior]
+  rw [sum_range_succ] at he
+  have h : prior n ≤ n := by
+    cases n with
+    | zero => simp [prior]
+    | succ i => exact gap_size i
+  have e := gap_size n
+  unfold incoming
+  unfold gap at e
+  omega
+
+/-- Any partition may be selected after seeing the gaps. The cost of
+using k intervals is quadratic in k in this margin formulation. -/
+theorem margin (n k d V : ℕ) (hk : 0 < k)
+    (b : ℕ → ℕ) (hb : Monotone b) (hz : b 0 = 0) (hend : b k = n)
+    (test : d*(∑ i ∈ range k, localMass (b i) (b (i+1))) + a (n+1) ≤
+      d*a (n+1) + V) :
+    4*a (n+1) ≤ 8*V+8*d*(2*n+1)+
+      ((8*d*k)^2+8*d*k)*(4+8*n+4*(∑ i ∈ range n, extra i)) := by
+  have hp := partition_bound n (8*d*k) k b hb hz hend
+  unfold cost at hp
+  apply le_of_mul_le_mul_left _ hk
+  linarith only [hp,Nat.mul_le_mul_left (8*k) test,Nat.mul_le_mul_left (8*d*k) (end_cost n)]
+
+#print axioms row_cut
+#print axioms prefix_cut
+#print axioms window_cut
+#print axioms localize
+#print axioms local_account
+#print axioms partition_bound
+#print axioms margin
+end OMA.S_oeis_a399492
