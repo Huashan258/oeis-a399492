@@ -2231,4 +2231,38 @@ theorem retained_near (h b n d i j : ℕ) (hj : j < h) (ht : i+2*j+1 < n)
     omega
 
 #print axioms retained_near
+
+/-- If two rows both cross the same band of visit counts, their labels
+    cannot be far apart on the square-root scale of the time window. -/
+theorem active_diameter (l r p q b M S H : ℕ) (hl : l ≤ r) (hb : 0 < b)
+    (hm : 0 < M) (hs : r-l+1 ≤ S^2) (hsize : r-l+1 ≤ S*M)
+    (hH : 6*H ≤ M) (he : 2*L r+5*r+2 ≤ H^2)
+    (hp : freq l p ≤ b ∧ b+M ≤ freq r p)
+    (hq : freq l q ≤ b ∧ b+M ≤ freq r q) :
+    p ≤ q+30*S ∧ q ≤ p+30*S := by
+  have e : (Icc l r).card = r-l+1 := by rw [Nat.card_Icc]; omega
+  have w : (smallSpans (Icc l r) M).card ≤ S^2 :=
+    (card_filter_le _ _).trans (e.le.trans hs)
+  have pos : 0 < S := by
+    by_contra bad
+    rw [show S=0 by omega] at hs
+    simp at hs
+  have a : L l ≤ L r := sum_le_sum_of_subset (range_mono hl)
+  have aux : ∀ x y, x < y → freq l x ≤ b → b+M ≤ freq r x → b+M ≤ freq r y →
+      y ≤ x+30*S := by
+    intro x y xy xl xr yr
+    have z := window_delay l r r x y b M M S H xy hb xl xr yr pos le_rfl w
+      ((slack_bound l x).trans (by omega)) ((slack_bound r x).trans he)
+      ((slack_bound r y).trans he)
+    rw [e] at z
+    have t := Nat.mul_le_mul_right (y-x) (show M ≤ 2*(M-3*H) by omega)
+    have g : M*(y-x) ≤ M*(30*S) := by linarith only [z,t,hsize]
+    have := Nat.le_of_mul_le_mul_left g hm
+    omega
+  rcases lt_trichotomy p q with h|h|h
+  · exact ⟨by omega,aux p q h hp.1 hp.2 hq.2⟩
+  · omega
+  · exact ⟨aux q p h hq.1 hq.2 hp.2,by omega⟩
+
+#print axioms active_diameter
 end OMA.S_oeis_a399492
