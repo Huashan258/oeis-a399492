@@ -4,6 +4,10 @@
 
 Write $g_i=a(i+1)-a(i)$ with $a(0)=0$ and $g_0=1$. The next gap is one plus the number of nonempty contiguous blocks of $g_0,\ldots,g_i$ whose sum is $g_i$. Let $w_i$ count just those blocks of length at least two. All unqualified position sums use $0\le i<n$. Set $A=a(n)$, $L=\sum w_i$, $P=\sum(10w_i-9g_i)_+$ and $S=\lfloor\sqrt n\rfloor+1$.
 
+## Changes across a large gap
+
+[ReturnBand.lean](ReturnBand.lean) and its [proof guide](ReturnBand.md) bound the total middle-gap weight where the two neighboring labels differ by at least a given threshold. In particular, if $A/n^{3/2}\to\infty$ and $P=o(A)$ along a subsequence, changes of size at least $\epsilon\sqrt n$ carry $o(A)$ weight for every fixed $\epsilon>0$. The Lean theorem unconditional_reduction narrows the alternating-chain test to chains with neighboring low labels close on this scale. The remaining estimates on $P$ and the retained chain contribution are open.
+
 ## A weighted lower bound and adjacent minima
 
 [Overlap.lean](Overlap.lean) proves the finite inequality finite_lower. A [paper argument](Overlap.md) with an [exhaustive finite check](CheckLower.py) gives $1327a(n)^2\ge320n^3$ for every index. The combined proof is only partly formalized. The same file proves $n^3\le18(26L+41n+8)a(n+1)$. In particular the conjectured upper bound would force $L=\Theta(n^{3/2})$.
@@ -149,7 +153,7 @@ Use Lean 4.33.1 with [formal-conjectures at 9097e2f](https://github.com/google-d
 lake env lean /path/to/oeis-a399492/Chains.lean
 ~~~
 
-To check all twenty-eight files from PowerShell in this repository, run
+To check all twenty-nine files from PowerShell in this repository, run
 
 ~~~powershell
 ./verify.ps1 -FormalConjectures /path/to/formal-conjectures
