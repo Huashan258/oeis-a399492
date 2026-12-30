@@ -4,6 +4,10 @@
 
 Write $g_i=a(i+1)-a(i)$ with $a(0)=0$ and $g_0=1$. The next gap is one plus the number of nonempty contiguous blocks of $g_0,\ldots,g_i$ whose sum is $g_i$. Let $w_i$ count just those blocks of length at least two. All unqualified position sums use $0\le i<n$. Set $A=a(n)$, $L=\sum w_i$, $P=\sum(10w_i-9g_i)_+$ and $S=\lfloor\sqrt n\rfloor+1$.
 
+## A weighted lower bound and adjacent minima
+
+[Overlap.lean](Overlap.lean) proves the finite inequality finite_lower. Its [paper corollary](Overlap.md) gives $\liminf a(n)/n^{3/2}\ge\sqrt{320/1327}=0.4910656176\ldots$. The same file proves $n^3\le18(26L+41n+8)a(n+1)$. In particular the conjectured upper bound would force $L=\Theta(n^{3/2})$.
+
 ## Nonsingleton hits and multiple frequent labels
 
 [Ascent.lean](Ascent.lean) verifies a finite lower bound on the nonsingleton contribution. The [paper argument](Ascent.md) gives $L=\Omega(n\log n)$ unconditionally. [Leaders.lean](Leaders.lean) and [its guide](Leaders.md) give simultaneous bounds on the number of frequent labels in an initial interval.
@@ -145,7 +149,7 @@ Use Lean 4.33.1 with [formal-conjectures at 9097e2f](https://github.com/google-d
 lake env lean /path/to/oeis-a399492/Chains.lean
 ~~~
 
-To check all twenty-seven files from PowerShell in this repository, run
+To check all twenty-eight files from PowerShell in this repository, run
 
 ~~~powershell
 ./verify.ps1 -FormalConjectures /path/to/formal-conjectures
