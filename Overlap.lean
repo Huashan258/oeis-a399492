@@ -2355,6 +2355,50 @@ theorem finite_lower (n D : ℕ) :
   linarith only [h,t,z,hg]
 
 #print axioms finite_lower
+
+/- Algebra certificates for the evaluation at D = 20*k.
+   The subdivision and reindexing from finite_lower are on paper. -/
+def quad (m : ℕ) (a b c : ℚ) :=
+  ∑ i ∈ range m, (a*(i:ℚ)^2 + b*i + c)
+
+lemma quad_eq (m : ℕ) (a b c : ℚ) :
+    quad m a b c = a*m*(m-1:ℚ)*(2*m-1:ℚ)/6 + b*m*(m-1:ℚ)/2 + c*m := by
+  unfold quad
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [sum_range_succ,ih]
+    push_cast
+    ring
+
+def gain20 (k : ℕ) : ℚ :=
+  quad (5*k) 3 3 0 +
+  (quad (8*k) (-1) (20*k-1) 0 - quad (5*k) (-1) (20*k-1) 0) +
+  quad (4*k) (45/2) (21/2) 2 - quad (2*k) 6 3 0
+
+def cost20 (k : ℕ) : ℚ :=
+  quad (20*k) 36 0 0 + quad (5*k) 18 72 54 +
+  (quad (15*k) 2 12 0 - quad (10*k) 2 12 0) + quad (10*k) 1 12 0
+
+theorem polynomial20 (k : ℕ) :
+    3*(cost20 k - 12*gain20 k) = 265400*(k:ℚ)^3 - 11730*(k:ℚ)^2 + 451*k := by
+  unfold cost20 gain20
+  simp only [quad_eq]
+  push_cast
+  ring
+
+theorem round20 (N A k t : ℝ) (ht : 36*N = 6635*t^2) (hk : 18 ≤ k)
+    (hl : k - 1/2 ≤ t) (hu : t ≤ k + 1/2)
+    (h : 4320*k*(N-1) ≤ 432*A + (265400*k^3 - 11730*k^2 + 451*k)) :
+    530800*t^3 ≤ 432*A := by
+  have e : (k-t)^2 ≤ 1/4 := by nlinarith
+  have f : (k-t)^2*(k+2*t) ≤ 1/4*(3*k+1) :=
+    mul_le_mul e (by linarith) (by linarith) (by norm_num)
+  have z : 66350*(3*k+1) ≤ 11730*k^2 - 4771*k := by nlinarith
+  linarith only [h,f,z,congrArg (fun u : ℝ => k*u) ht]
+
+#print axioms polynomial20
+#print axioms round20
 #print axioms product_cost
 #print axioms shift_cost
 #print axioms linked_square

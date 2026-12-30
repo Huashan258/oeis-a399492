@@ -6,7 +6,7 @@ Write $g_i=a(i+1)-a(i)$ with $a(0)=0$ and $g_0=1$. The next gap is one plus the 
 
 ## A weighted lower bound and adjacent minima
 
-[Overlap.lean](Overlap.lean) proves the finite inequality finite_lower. Its [paper corollary](Overlap.md) gives $\liminf a(n)/n^{3/2}\ge\sqrt{320/1327}=0.4910656176\ldots$. The same file proves $n^3\le18(26L+41n+8)a(n+1)$. In particular the conjectured upper bound would force $L=\Theta(n^{3/2})$.
+[Overlap.lean](Overlap.lean) proves the finite inequality finite_lower. A [paper argument](Overlap.md) with an [exhaustive finite check](CheckLower.py) gives $1327a(n)^2\ge320n^3$ for every index. The combined proof is only partly formalized. The same file proves $n^3\le18(26L+41n+8)a(n+1)$. In particular the conjectured upper bound would force $L=\Theta(n^{3/2})$.
 
 ## Nonsingleton hits and multiple frequent labels
 

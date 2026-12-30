@@ -8,7 +8,7 @@ Use $g_i=a(i+1)-a(i)$, $A=a(n+1)$, and edges $(g_i,g_{i+1})$ for $0\le i<n$. In 
 
 ## A lower bound for the sequence
 
-We obtain
+The pointwise version below implies
 $$
 \liminf_{n\to\infty} a(n)/n^{3/2}\ \ge\ \sqrt{320/1327}=0.4910656176\ldots
 $$
@@ -59,6 +59,32 @@ $$
 2A\ge Dn-(1327/8640)D^3-O(D^2).
 $$
 Take $D=\lfloor\sqrt{2880n/1327}\rfloor$ and divide by $2n^{3/2}$. Shifting the index by one does not change the liminf.
+
+## A pointwise version, including small indices
+
+In fact for every integer $N\ge0$,
+$$
+1327\,a(N)^2\ \ge\ 320\,N^3.
+$$
+This section gives a second derivation of the constant. It combines finite_lower, a paper subdivision of the sums, Lean algebra checks (polynomial20 and round20), and a reproducible **exhaustive integer check** for the finite initial range. The combined theorem has not been formalized end to end.
+
+For $D=20k$, let $G$ be the sum of the integer prices in finite_lower, and $C$ the sum of $36(D-x)^2$ plus correction. Then
+$$
+3(C-12G)=265400k^3-11730k^2+451k.
+$$
+Here are the reindexing details for checking the identity. Write $Q_m(a,b,c)=\sum_{i=0}^{m-1}(ai^2+bi+c)$ and $d=20k-x$.
+
+* For $1\le x\le5k$ every $1\le r<x$ pays $3x$, giving $Q_{5k}(3,3,0)$ with $i=x-1$. For $5k<x\le8k$ they pay $d$, giving $Q_{8k}(-1,20k-1,0)-Q_{5k}(-1,20k-1,0)$.
+* For $8k<x\le20k$, first allow $1\le r\le d$. The sum at $d$ is $H(d)=md+3(d-m-1)(d-m)/2$ with $m=\lfloor 2d/3\rfloor$. The first $m$ prices equal $d$ and the rest equal $3(d-r)$. Group $0\le d<12k$ in triples. Direct substitution gives $H(3i)+H(3i+1)+H(3i+2)=(45i^2+21i+4)/2$. Remove the forbidden $x\le r\le d$ when $8k<x\le10k$. Since $x>2d/3$, their sum is $3(d-x)(d-x+1)/2=6i^2+3i$ with $i=10k-x$. Thus this last part of $G$ is $Q_{4k}(45/2,21/2,2)-Q_{2k}(6,3,0)$.
+* In $C$ sum the square term over $0\le d<20k$. The correction for $x\le5k$ is $18x^2+36x$. For the rest it is $2d^2+12d$ if $10k\le d<15k$ and $d^2+12d$ below that. This gives exactly cost20. The Lean proof evaluates these quadratic sums by induction and polynomial normalization.
+
+Take $N\ge56444$, $t=\sqrt{36N/6635}$ and $k=\lfloor t+1/2\rfloor$. Then $k\ge18$. Substituting $n=N-1$ in finite_lower gives
+$$
+432a(N)\ge4320kN-265400k^3+11730k^2-4771k.
+$$
+The first two terms equal $530800t^3-265400(k-t)^2(k+2t)$. The loss is at most $66350(3k+1)\le11730k^2-4771k$ for $k\ge18$. Therefore $432a(N)\ge530800t^3$, which gives the claimed inequality by squaring.
+
+For $0\le N<56444$ run [CheckLower.py](CheckLower.py) with Python 3.8 or later. It computes $a(N)$ from the defining recurrence for $N<40$. Thereafter set $D=1+\lfloor\sqrt{2880N/1327}\rfloor$ and use the integer lower bound $B=72D(N-1)+12G-C\le144a(N)$ directly from finite_lower, now evaluating the original sums for arbitrary $D$. For the first 40 terms use $B=144a(N)$. For **each** index the checker verifies $B\ge0$ and $1327B^2\ge320\cdot144^2N^3$. It uses integer square roots and integer arithmetic only, with no extrapolation.
 
 ## A necessary condition for the desired upper bound
 
