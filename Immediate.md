@@ -72,3 +72,14 @@ $$
 A failure either breaks the first return to $p$, covered by nonloop, or gives a failure of length parameter $h-1$ two places later with larger weight $x+1$. The latter shift is injective. This estimate needs no sum over candidate widths.
 
 For example, on a hypothetical subsequence with $A\gg n^2$, $M=O(n^{3/2})$ and $B_{>2}=o(A)$, a most frequent row has $f_n(p)\gg n$ by the energy identity. Its label tends to infinity by [Crowd](Crowd.md), and $p=O(\sqrt n)$ by the adjacent minimum bound in [Chains](Chains.lean) since at least half its distinct outputs are at least $f_n(p)/2$. Thus for some $h\to\infty$ with $h<p$ and $(h+1)(2F+L)=o(n^2)$, all but $o(n)$ visits in this row pass the test. Indeed at most $p$ outputs are too small and at most $2h$ starts too late. Any linear number of other failures would have quadratic weight by distinctness. This conditional paper deduction leaves open how to exclude so many constant intervals of the difference counts.
+
+### The first discontinuity
+
+At $h=p$, boundary_iff gives an exact replacement for the count test. The run through $x+p$ and its following $p$ occurs if and only if
+$$
+r_{i+1}(x+t)+2=p\quad(0\le t<p),\qquad
+r_{i+1}(x+p)+4=p.
+$$
+Indeed the two doubletons $p,x$ and $x,p$ each contribute once at the endpoint. No other interval ending at those two new vertices has this width, by strict increase of the vertex sequence. Apply flat_iff with parameter $p-1$ two centers later. In particular the initial histogram must drop by exactly two, and this run requires $p\ge4$.
+
+Theorem boundary_bound gives the same failure estimate $(p+1)(2F+L)$ for this corrected test, with $i+2p<n$, $g_i=p$, $g_{i+1}>p$. It uses one application of nonloop and the shifted flat_bound. To infer negligible exceptional weight from this estimate in a growing row requires $(p+1)(2F+L)=o(A)$, stronger than $F+L=o(A)$.

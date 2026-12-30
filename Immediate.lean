@@ -1120,6 +1120,125 @@ theorem flat_bound (n p h : ℕ) (hp : h < p) :
     exact (sum_filter_add_sum_filter_not J (fun i => gap (i+2) = gap i) outLabel).symm.le.trans
       (Nat.add_le_add (le.trans (ih (by omega))) restLe)
 
+lemma boundary_hit (i d : ℕ) (hd : d = gap i + gap (i+1)) :
+    (hits (i+2) d).card = (hits (i+1) d).card + 1 := by
+  have h1 : a i < a (i+1) := monoA (by omega)
+  have h2 : a (i+1) < a (i+2) := monoA (by omega)
+  have he : a (i+2) = a i + d := by
+    unfold gap at hd
+    simp only [Nat.add_assoc, Nat.reduceAdd] at hd
+    omega
+  have hn : (i,i+2) ∉ hits (i+1) d := by
+    intro h
+    have hh := (hinfo h).2.1
+    simp at hh
+  have eq : hits (i+2) d = insert (i,i+2) (hits (i+1) d) := by
+    apply Finset.ext
+    rintro ⟨s,t⟩
+    simp only [hits, mem_filter, mem_product, mem_range, mem_insert, Prod.mk.injEq]
+    constructor
+    · rintro ⟨⟨hs,ht⟩,hlt,hd'⟩
+      by_cases e : t = i+2
+      · subst t
+        have := monoA.injective (show a s = a i by omega)
+        omega
+      omega
+    · rintro (⟨rfl,rfl⟩ | h) <;> omega
+  rw [eq,card_insert_of_notMem hn]
+
+theorem boundary_iff (i p x : ℕ) (hp : gap i = p) (hx : gap (i+1) = x)
+    (hl : p < x) : stripe i p x p ↔
+    flat i p x (p-1) ∧ 4 + (hits (i+1) (x+p)).card = p := by
+  have pos : 0 < p := hp ▸ Nat.sub_pos_of_lt (monoA (Nat.lt_succ_self i))
+  have init := flat_iff i p x (p-1) hp hx hl (by omega)
+  by_cases hf : flat i p x (p-1)
+  · have first := init.mpr hf
+    have e : gap (i+2) = p := (first 0 (by omega)).2.2
+    have next : gap (i+3) = x+1 := by rw [skip_step i (hp.trans e.symm),hx]
+    have shift := flat_iff (i+2) p (x+1) (p-1) e next (by omega) (by omega)
+    have eq : (hits (i+3) (x+p)).card = (hits (i+1) (x+p)).card + 2 := by
+      have e' : gap (i+1+1) = p := e
+      rw [boundary_hit (i+1) _ (by omega),boundary_hit i _ (by omega)]
+    have move : ∀ t, i+2+2*t = i+2*(t+1) := by intro t; omega
+    constructor
+    · intro run
+      have shorter : stripe (i+2) p (x+1) (p-1) := by
+        intro t ht
+        rw [move, show x+1+t = x+(t+1) by omega]
+        exact run (t+1) (by omega)
+      have last := shift.mp shorter (p-1) le_rfl
+      rw [show x+1+(p-1) = x+p by omega] at last
+      change 2 + (hits (i+3) (x+p)).card = p at last
+      exact ⟨hf,by omega⟩
+    · rintro ⟨_,last⟩
+      have shorter : flat (i+2) p (x+1) (p-1) := by
+        intro t ht
+        change 2 + (hits (i+3) (x+1+t)).card = p
+        by_cases b : t = p-1
+        · rw [show x+1+t = x+p by omega]; omega
+        have e' : gap (i+1+1) = p := e
+        rw [add_high (i+1) _ (by omega) (by omega), if_neg (by omega),
+          add_high i _ (by omega) (by omega), if_neg (by omega),
+          show x+1+t = x+(t+1) by omega]
+        exact hf (t+1) (by omega)
+      intro t ht
+      cases t with
+      | zero => exact ⟨hp,hx,e⟩
+      | succ t =>
+        rw [← move, show x+(t+1) = x+1+t by omega]
+        exact shift.mpr shorter t (by omega)
+  · constructor
+    · intro run
+      exact False.elim (hf (init.mp (fun t ht => run t (by omega))))
+    · exact fun h => False.elim (hf h.1)
+
+open Classical in
+noncomputable def defects (n p : ℕ) :=
+  (range n).filter fun i => i+2*p < n ∧ gap i = p ∧ p < outLabel i ∧
+    ¬ (flat i p (outLabel i) (p-1) ∧ 4 + (hits (i+1) (outLabel i+p)).card = p)
+
+theorem boundary_bound (n p : ℕ) (pos : 0 < p) :
+    (∑ i ∈ defects n p, outLabel i) ≤ (p+1)*(2*down n + cut n) := by
+  classical
+  let J := defects n p
+  let K := J.filter fun i => gap (i+2) = gap i
+  have sub : K.image (fun i => i+2) ⊆ failures n p (p-1) := by
+    intro j hj
+    obtain ⟨i,hi,rfl⟩ := mem_image.mp hj
+    obtain ⟨hi,e⟩ := mem_filter.mp hi
+    obtain ⟨_,hn,he,hl,hf⟩ := mem_filter.mp hi
+    have hs : outLabel (i+2) = outLabel i + 1 := skip_step i e.symm
+    have he' := e.trans he
+    refine mem_filter.mpr ⟨mem_range.mpr (by omega),by omega,he',by omega,fun f => hf ?_⟩
+    have run := (flat_iff (i+2) p (outLabel (i+2)) (p-1) he' rfl (by omega) (by omega)).mpr f
+    apply (boundary_iff i p (outLabel i) he rfl hl).mp
+    intro t ht
+    cases t with
+    | zero => exact ⟨he,rfl,he'⟩
+    | succ t =>
+      rw [show i+2*(t+1) = i+2+2*t by omega,
+        show outLabel i+(t+1) = outLabel (i+2)+t by omega]
+      exact run t (by omega)
+  have le : (∑ i ∈ K, outLabel i) ≤ ∑ i ∈ failures n p (p-1), outLabel i := by
+    apply le_trans _ (sum_le_sum_of_subset sub (f := outLabel))
+    rw [sum_image (by intro i _ j _ e; exact Nat.add_right_cancel e)]
+    apply sum_le_sum
+    intro i hi
+    exact Nat.le_of_lt (row i (i+2) (by omega) (mem_filter.mp hi).2.symm)
+  have restLe : (∑ i ∈ J.filter (fun i => ¬ gap (i+2) = gap i), outLabel i) ≤
+      2*down n + cut n := by
+    apply le_trans _ (nonloop n p)
+    apply sum_le_sum_of_subset
+    intro i hi
+    obtain ⟨hi,hne⟩ := mem_filter.mp hi
+    obtain ⟨hr,_,he,_⟩ := mem_filter.mp hi
+    exact mem_filter.mpr ⟨hr,he,hne⟩
+  have h := flat_bound n p (p-1) (by omega)
+  rw [Nat.sub_add_cancel pos] at h
+  rw [Nat.succ_mul]
+  exact (sum_filter_add_sum_filter_not J (fun i => gap (i+2) = gap i) outLabel).symm.le.trans
+    (Nat.add_le_add (le.trans h) restLe)
+
 #print axioms skip_step
 #print axioms shift_weight
 #print axioms peak_rest
@@ -1131,4 +1250,6 @@ theorem flat_bound (n p h : ℕ) (hp : h < p) :
 #print axioms nonloop
 #print axioms flat_iff
 #print axioms flat_bound
+#print axioms boundary_iff
+#print axioms boundary_bound
 end OMA.S_oeis_a399492
