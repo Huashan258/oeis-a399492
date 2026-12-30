@@ -4,6 +4,10 @@
 
 Write $g_i=a(i+1)-a(i)$ with $a(0)=0$ and $g_0=1$. The next gap is one plus the number of nonempty contiguous blocks of $g_0,\ldots,g_i$ whose sum is $g_i$. Let $w_i$ count just those blocks of length at least two. All unqualified position sums use $0\le i<n$. Set $A=a(n)$, $L=\sum w_i$, $P=\sum(10w_i-9g_i)_+$ and $S=\lfloor\sqrt n\rfloor+1$.
 
+## A population bound for small labels
+
+[Corridor.lean](Corridor.lean) counts pairs of ordered widths and separates repeated sums over complete returns. The [paper argument](Corridor.md) shows that if $L_j=O(j^{1.5000001})$ at all sufficiently large prefixes, then with $B=\exp(10^{-7}\log n/\log\log n)$ at most $n/B$ of the first $n$ gaps are at most $B^2$, eventually. The hypothesis on $L_j$ remains open.
+
 ## A lower bound beyond logarithmic factors
 
 [Sieve.lean](Sieve.lean) counts blocks made of complete returns whose sums are multiples of one common modulus. The [paper proof](Sieve.md) deduces $L_n>n\exp(10^{-7}\log n/\log\log n)$ for all sufficiently large $n$. This strengthens the earlier lower estimate on the nonsingleton contribution. The asymptotic argument has not been formalized.
@@ -165,7 +169,7 @@ Use Lean 4.33.1 with [formal-conjectures at 9097e2f](https://github.com/google-d
 lake env lean /path/to/oeis-a399492/Chains.lean
 ~~~
 
-To check all thirty-two files from PowerShell in this repository, run
+To check all thirty-three files from PowerShell in this repository, run
 
 ~~~powershell
 ./verify.ps1 -FormalConjectures /path/to/formal-conjectures
