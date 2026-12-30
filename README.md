@@ -4,6 +4,10 @@
 
 Write $g_i=a(i+1)-a(i)$ with $a(0)=0$ and $g_0=1$. The next gap is one plus the number of nonempty contiguous blocks of $g_0,\ldots,g_i$ whose sum is $g_i$. Let $w_i$ count just those blocks of length at least two. All unqualified position sums use $0\le i<n$. Set $A=a(n)$, $L=\sum w_i$, $P=\sum(10w_i-9g_i)_+$ and $S=\lfloor\sqrt n\rfloor+1$.
 
+## Consecutive returns of a frequent label
+
+[Excursion.lean](Excursion.lean) proves a finite bound for each label and a counting lemma for whole cycles. The [paper deduction](Excursion.md) puts $R=n^2/(L+n)$. When $R$ grows, for each $1\le Q\le R$ all but $O(n(Q/R)^{1/7})$ occurrences per label have their next $Q$ returns at a common even spacing, with the following gap increasing by one each time.
+
 ## Exact periods near linear-sized peaks
 
 [Stream.lean](Stream.lean) proves that when the source and destination sets of the relevant heights coincide with one fixed set, distinct low labels stay distinct after a shift. This forces periodic stretches with heights increasing by one per period. The [paper consequence](Stream.md) shows that if $L=o(n^2)$ then, for fixed $\alpha,\epsilon>0$, all but $\epsilon n$ starts at height at least $\alpha n$ have such a stretch of length $\Omega_{\alpha,\epsilon}(n^2/(L+n))$. The statement allows few or no such high starts.
@@ -157,7 +161,7 @@ Use Lean 4.33.1 with [formal-conjectures at 9097e2f](https://github.com/google-d
 lake env lean /path/to/oeis-a399492/Chains.lean
 ~~~
 
-To check all thirty files from PowerShell in this repository, run
+To check all thirty-one files from PowerShell in this repository, run
 
 ~~~powershell
 ./verify.ps1 -FormalConjectures /path/to/formal-conjectures
